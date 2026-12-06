@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Japanese i- &amp; na-Adjective Drill</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --muted: #6b7280;
+    --line: #e5e1d8;
+    --accent: #b4432f;
+    --ok: #1f7a4d;
+    --ok-bg: #e7f5ee;
+    --bad: #b42318;
+    --bad-bg: #fdeceb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 24px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 32px;
+    width: 100%;
+    max-width: 640px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  h3 { font-size: 14px; margin: 0; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  p.sub { color: var(--muted); margin: 0 0 24px; }
+  .hidden { display: none !important; }
+
+  /* Setup */
+  .step { font-size: 13px; font-weight: 600; color: var(--accent); margin: 0 0 10px; }
+  .group { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .group-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .link-btns button {
+    background: none; border: none; color: var(--accent); cursor: pointer;
+    font: inherit; font-size: 13px; padding: 0 0 0 10px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 12px; }
+  .grid label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; font-size: 15px; }
+  .grid label small { color: var(--muted); font-size: 12px; margin-left: auto; }
+  .count { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  .count.warn { color: var(--bad); }
+  .grid label.unused { color: var(--muted); }
+  details.section { margin: 18px 0 6px; }
+  details.section summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  details.section summary::-webkit-details-marker { display: none; }
+  details.section summary::before { content: "▸"; color: var(--accent); font-size: 13px; }
+  details.section[open] summary::before { content: "▾"; }
+  details.section summary .step { margin: 0; }
+  .start-row { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Drill */
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; color: var(--muted); margin-bottom: 20px;
+  }
+  .label {
+    font-size: 13px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); margin-bottom: 6px;
+  }
+  .english { font-size: 26px; font-weight: 600; line-height: 1.3; margin-bottom: 20px; }
+  .option { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 15px; cursor: pointer; }
+  .gw { position: relative; border-bottom: 2px dotted #c9b9a8; cursor: help; }
+  .gw:hover { border-bottom-color: var(--accent); }
+  .gw:hover::after {
+    content: attr(data-romaji);
+    position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+    background: var(--ink); color: #fff; font-size: 14px; font-weight: 500;
+    padding: 4px 9px; border-radius: 6px; white-space: nowrap; z-index: 5; pointer-events: none;
+  }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; min-height: 24px; }
+  .tag {
+    font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    background: #fef3c7; color: #92400e;
+  }
+  input[type=text] {
+    width: 100%; font: inherit; font-size: 20px; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 10px; outline: none;
+  }
+  input[type=text]:focus { border-color: var(--accent); }
+  input[type=text]:disabled { background: #fafafa; }
+  .feedback { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 15px; line-height: 1.5; }
+  .feedback.ok { background: var(--ok-bg); color: var(--ok); }
+  .feedback.bad { background: var(--bad-bg); color: var(--bad); }
+  .feedback .answer { font-weight: 600; }
+  .feedback .note { display: block; margin-top: 6px; color: var(--ink); font-size: 14px; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  button.primary, button.secondary { font: inherit; padding: 10px 18px; border-radius: 10px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+  button.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  button.secondary:hover { border-color: var(--ink); }
+  button.secondary:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Summary */
+  .big-score { font-size: 40px; font-weight: 700; margin: 8px 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 16px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+  td.wrong { color: var(--bad); }
+  td.right { color: var(--ok); }
+
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg label { padding: 8px 14px; cursor: pointer; font-size: 15px; border-right: 1px solid var(--line); }
+  .seg label:last-child { border-right: none; }
+  .seg input { display: none; }
+  .seg label:has(input:checked) { background: var(--accent); color: #fff; }
+  .label .mode { color: var(--accent); font-weight: 700; }
+  .feedback .jp { display: block; margin-top: 4px; font-size: 17px; color: var(--ink); }
+  td small { color: var(--muted); display: block; }
+  .home-link { display: inline-block; margin-bottom: 12px; color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+  .home-link:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <a class="home-link" href="../index.html">&larr; All drills</a>
+
+  <!-- Screen 1: setup -->
+  <section id="screen-pick">
+    <h1>Japanese i- &amp; na-Adjective Drill</h1>
+    <p class="sub">Read the English sentence and type it in romaji. Watch how the adjective changes: i-adjectives and na-adjectives conjugate differently. Spaces and commas are optional.</p>
+
+    <p class="step">1 · Choose forms</p>
+    <div id="groups-forms"></div>
+    <p class="count" style="margin:-4px 0 0">Te-form uses: connecting (夏は暑くて、冬は寒い), reason (高くて、買いませんでした), and state, two descriptions of the same thing (安くて、おいしい). Tick the ones to practise.</p>
+
+    <details class="section" id="sec-adjs">
+      <summary><span class="step">2 · Choose adjectives</span> <span class="count" id="sum-adjs"></span></summary>
+      <div id="groups-adjs"></div>
+      <p class="count">Numbers show how many sentences with your chosen forms use each adjective. A sentence is left out if any adjective in it is switched off.</p>
+    </details>
+
+    <p class="step" style="margin-top:18px">3 · Politeness</p>
+    <div class="seg" id="polite-seg">
+      <label><input type="radio" name="polite" value="polite"> Polite (desu)</label>
+      <label><input type="radio" name="polite" value="plain"> Plain (da)</label>
+      <label><input type="radio" name="polite" value="mix"> Mix</label>
+    </div>
+
+    <label class="option"><input type="checkbox" id="gloss-opt"> Show romaji when hovering over English words</label>
+    <div class="start-row">
+      <button class="primary" id="start-btn">Start drill</button>
+      <span class="count" id="start-note" style="margin:0"></span>
+    </div>
+  </section>
+
+  <!-- Screen 2: drill -->
+  <section id="screen-drill" class="hidden">
+    <div class="topbar">
+      <span id="progress"></span>
+      <span>Score: <strong id="score"></strong></span>
+    </div>
+    <div class="label">Translate into romaji · <span class="mode" id="mode-label"></span></div>
+    <div class="english" id="english"></div>
+    <div class="tags" id="tags"></div>
+    <input type="text" id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type the sentence in romaji…">
+    <div id="feedback" class="feedback hidden"></div>
+    <div class="hint" id="hint">Press Enter to check.</div>
+
+    <div class="actions">
+      <button class="secondary" id="hint-btn">Hint</button>
+      <button class="secondary" id="skip-btn">Show answer</button>
+      <button class="secondary" id="end-btn">End session</button>
+    </div>
+  </section>
+
+  <!-- Screen 3: summary -->
+  <section id="screen-summary" class="hidden">
+    <h2>Session summary</h2>
+    <div class="big-score" id="final-score"></div>
+    <div class="sub" id="final-detail"></div>
+    <div id="missed-wrap"></div>
+    <div class="actions">
+      <button class="primary" id="again-btn">Drill again</button>
+      <button class="secondary" id="retry-btn">Retry missed only</button>
+      <button class="secondary" id="pick-btn">Change selection</button>
+    </div>
+  </section>
+
+</div>
+
+<script src="sentences.js"></script>
+<script>
+// ===========================================================================
+// ANSWER MATCHING
+// ===========================================================================
+
+// "{ni|e}" → either choice, "(word)" → optional. Returns every accepted string.
+// The first result is the "model" answer (first choice, optional words kept).
+function expand(pattern) {
+  const m = pattern.match(/\{([^{}]*)\}|\(([^()]*)\)/);
+  if (!m) return [pattern.replace(/\s+/g, " ").trim()];
+  const choices = m[1] != null ? m[1].split("|") : [m[2], ""];
+  const before = pattern.slice(0, m.index), after = pattern.slice(m.index + m[0].length);
+  return choices.flatMap(c => expand(before + c + after));
+}
+
+// Spelling-tolerant form of one word: lowercase, macrons, long vowels
+// (ou/oo, ei/ee), wo→o, he→e, Kunrei spellings (si, tu, ti…), apostrophes.
+function normWord(w) {
+  return w.toLowerCase()
+    .replace(/ā/g, "aa").replace(/ī/g, "ii").replace(/ū/g, "uu")
+    .replace(/ē/g, "ee").replace(/ō/g, "ou").replace(/â/g, "aa").replace(/ô/g, "ou")
+    .replace(/[.,!?'’。、！？\-]/g, "")
+    .replace(/sy([auo])/g, "sh$1").replace(/ty([auo])/g, "ch$1").replace(/zy([auo])/g, "j$1")
+    .replace(/si/g, "shi").replace(/ti/g, "chi").replace(/tu/g, "tsu").replace(/zi/g, "ji")
+    .replace(/cch/g, "tch")
+    .replace(/ou/g, "oo").replace(/ei/g, "ee")
+    .replace(/^wo$/, "o").replace(/^he$/, "e");
+}
+function words(s) { return s.trim().split(/\s+/).filter(Boolean).map(normWord).filter(Boolean); }
+function squash(s) { return words(s).join(""); }
+
+// Drop a leading "watashi wa" / "boku wa" the model answer doesn't have
+function stripSubject(ws, model) {
+  const first2 = ws.slice(0, 2).join(" ");
+  const has = first2 === "watashi wa" || first2 === "boku wa";
+  const modelHas = model.slice(0, 2).join(" ") === first2;
+  return has && !modelHas ? ws.slice(2) : ws;
+}
+function stripSubjectSquashed(s) { return s.replace(/^(watashiwa|bokuwa)/, ""); }
+
+// Phrase units for word-order checking: each particle sticks to the word
+// before it, and no / ya / to stick to the phrase after them too, so
+// "tsukue no shita ni" stays one unit but "ashita" and "toshokan de" can swap.
+const PARTICLES = new Set(["wa", "ga", "o", "ni", "e", "de", "kara", "made", "no", "to", "ya", "mo", "ka"]);
+const LINKERS = new Set(["no", "ya", "to"]);
+function units(ws) {
+  const out = [];
+  let glueNext = false;
+  for (const w of ws) {
+    if (out.length && (PARTICLES.has(w) || glueNext)) out[out.length - 1] += " " + w;
+    else out.push(w);
+    glueNext = LINKERS.has(w);
+  }
+  return out;
+}
+function sameUnits(a, b) {
+  if (a.length !== b.length || a[a.length - 1] !== b[b.length - 1]) return false;
+  return [...a].sort().join("|") === [...b].sort().join("|");
+}
+
+// → "exact", "order" (same phrases, different order) or null
+function judge(given, accepted) {
+  const g = words(given);
+  const gSquashed = stripSubjectSquashed(g.join(""));
+  for (const a of accepted) {
+    if (gSquashed === stripSubjectSquashed(squash(a))) return "exact";
+  }
+  for (const a of accepted) {
+    const aw = words(a);
+    if (sameUnits(units(stripSubject(g, aw)), units(aw))) return "order";
+  }
+  return null;
+}
+
+
+// ===========================================================================
+// POLITE / PLAIN ANSWERS
+// ===========================================================================
+const dictForm = key => key.replace(/\s*\(.*\)$/, "");
+
+// Last word of every i-adjective in dictionary form (takai, ii, kakkoii…).
+const I_LAST = new Set(["i", "ii"].flatMap(g => Object.keys(ADJS[g].items))
+  .map(k => dictForm(k).split(" ").pop()));
+
+// A polite sentence ending "X desu" drops desu in plain form when X is an
+// i-adjective form (takai, takakunai, takakatta, janai, janakatta…);
+// otherwise (na-adjective or noun) desu becomes da.
+function dropsDesu(polite) {
+  const m = polite.match(/(\S+) desu$/);
+  if (!m) return false;
+  const last = m[1].replace(/[,、]/g, "");
+  return I_LAST.has(last) || /(nai|katta)$/.test(last);
+}
+
+function toPlain(polite) {
+  if (/ deshita$/.test(polite)) return [polite.replace(/ deshita$/, " datta")];
+  if (/ desu$/.test(polite)) {
+    const base = polite.replace(/ desu$/, "");
+    return dropsDesu(polite) ? [base] : [base + " da", base];   // "kirei" alone is fine casually
+  }
+  return [polite];
+}
+function toPlainJp(jp, modelPolite) {
+  if (/でした。$/.test(jp)) return jp.replace(/でした。$/, "だった。");
+  if (/です。$/.test(jp)) return jp.replace(/です。$/, dropsDesu(modelPolite) ? "。" : "だ。");
+  return jp;
+}
+
+// Other common ways to say the same negative.
+function politeVariants(s) {
+  const out = [s];
+  if (/kunakatta desu$/.test(s)) out.push(s.replace(/kunakatta desu$/, "ku arimasen deshita"));
+  else if (/kunai desu$/.test(s)) out.push(s.replace(/kunai desu$/, "ku arimasen"));
+  if (/ janakatta desu$/.test(s))
+    for (const r of ["ja arimasen deshita", "dewa arimasen deshita", "dewa nakatta desu"])
+      out.push(s.replace(/janakatta desu$/, r));
+  else if (/ janai desu$/.test(s))
+    for (const r of ["ja arimasen", "dewa arimasen", "dewa nai desu"])
+      out.push(s.replace(/janai desu$/, r));
+  return out;
+}
+function plainVariants(s) {
+  const out = [s];
+  if (/ janakatta$/.test(s)) out.push(s.replace(/janakatta$/, "dewa nakatta"));
+  else if (/ janai$/.test(s)) out.push(s.replace(/janai$/, "dewa nai"));
+  return out;
+}
+
+// ===========================================================================
+// STATE
+// ===========================================================================
+const asList = x => [].concat(x || []);
+const uniq = arr => [...new Set(arr)];
+
+const ADJ_TYPE = {};
+for (const [type, g] of Object.entries(ADJS)) for (const k in g.items) ADJ_TYPE[k] = type;
+
+const ITEMS = SENTENCES.map((s, i) => {
+  const politeList = [].concat(s.ja).flatMap(expand);
+  const plainList = s.pl ? [].concat(s.pl).flatMap(expand) : politeList.flatMap(toPlain);
+  const item = {
+    ...s, id: i,
+    type: ADJ_TYPE[s.a],
+    adjs: uniq([s.a, ...asList(s.a2)]),
+    accepted: {
+      polite: uniq(politeList.flatMap(politeVariants)),
+      plain: uniq(plainList.flatMap(plainVariants)),
+    },
+    jpFor: {
+      polite: s.jp,
+      plain: s.plj || toPlainJp(s.jp, politeList[0]),
+    },
+  };
+  for (const a of item.adjs) if (!ADJ_TYPE[a]) console.warn(`Sentence ${i}: unknown adjective "${a}"`);
+  if (!FORMS[s.f] || !RULES[item.type][TE_USES[s.f] ? "te" : s.f]) console.warn(`Sentence ${i}: unknown form "${s.f}"`);
+  return item;
+});
+
+const ALL_FORMS = Object.keys(FORMS);
+const ALL_ADJS = Object.values(ADJS).flatMap(g => Object.keys(g.items));
+
+// Saved as the keys switched OFF, so anything added later starts selected.
+// The te-form starts switched off: it's the optional extra.
+const KEYS = { forms: "adjDrill.offForms2", adjs: "adjDrill.offAdjs" };
+const TE_FORMS = ALL_FORMS.filter(k => !BASIC_FORMS.includes(k));
+const DEFAULT_OFF = { forms: TE_FORMS, adjs: [] };
+const ALL = { forms: ALL_FORMS, adjs: ALL_ADJS };
+const sel = {};
+for (const k in KEYS) sel[k] = loadOn(KEYS[k], ALL[k], DEFAULT_OFF[k]);
+let state = null;
+
+const GLOSS_KEY = "adjDrill.hoverRomaji";
+let showGloss = localStorage.getItem(GLOSS_KEY) !== "off";   // on by default
+const POLITE_KEY = "adjDrill.politeness";
+let politeness = localStorage.getItem(POLITE_KEY) || "polite";
+
+function loadOn(key, all, defOff) {
+  let off = defOff;
+  try { const v = localStorage.getItem(key); if (v != null) off = JSON.parse(v) || []; } catch (_) {}
+  return new Set(all.filter(w => !off.includes(w)));
+}
+function save() {
+  try {
+    for (const k in KEYS) localStorage.setItem(KEYS[k], JSON.stringify(ALL[k].filter(w => !sel[k].has(w))));
+  } catch (_) {}
+}
+
+const formMatch = s => sel.forms.has(s.f);
+const adjsOk = s => s.adjs.every(a => sel.adjs.has(a));
+function pool() { return ITEMS.filter(s => formMatch(s) && adjsOk(s)); }
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function newSession(items) {
+  state = {
+    items,
+    queue: shuffle(items),
+    current: null,
+    mode: "polite",
+    round: 1,
+    roundSize: items.length,
+    awaitingNext: false,
+    hintShown: false,
+    correct: 0,
+    total: 0,
+    history: [],
+  };
+}
+
+// ===========================================================================
+// UI
+// ===========================================================================
+const $ = id => document.getElementById(id);
+
+function show(screen) {
+  for (const s of ["pick", "drill", "summary"]) {
+    $("screen-" + s).classList.toggle("hidden", s !== screen);
+  }
+}
+
+const PICKERS = [
+  { id: "forms", set: () => sel.forms,
+    groups: [["Basic forms", BASIC_FORMS.map(k => [k, FORMS[k]])],
+             ["Te-form", TE_FORMS.map(k => [k, FORMS[k]])]],
+    uses: k => ITEMS.filter(s => s.f === k && adjsOk(s)).length },
+  { id: "adjs", set: () => sel.adjs,
+    groups: Object.values(ADJS).map(g => [g.title, Object.entries(g.items).map(([k, m]) => [k, `${dictForm(k)} — ${m}`])]),
+    uses: k => ITEMS.filter(s => formMatch(s) && s.adjs.includes(k)).length },
+];
+const countEls = [];   // [picker, key, <small>, <label>]
+
+function renderPicker() {
+  for (const picker of PICKERS) {
+    const wrap = $("groups-" + picker.id);
+    wrap.innerHTML = "";
+    for (const [title, entries] of picker.groups) {
+      const box = document.createElement("div");
+      box.className = "group";
+      const head = document.createElement("div");
+      head.className = "group-head";
+      const h = document.createElement("h3");
+      h.textContent = title;
+      const links = document.createElement("span");
+      links.className = "link-btns";
+      const boxes = [];
+      const setAll = on => {
+        entries.forEach(([k]) => on ? picker.set().add(k) : picker.set().delete(k));
+        boxes.forEach(cb => cb.checked = on);
+        onChange();
+      };
+      const all = document.createElement("button");
+      all.textContent = "All";
+      all.onclick = () => setAll(true);
+      const none = document.createElement("button");
+      none.textContent = "None";
+      none.onclick = () => setAll(false);
+      links.append(all, none);
+      head.append(h, links);
+
+      const grid = document.createElement("div");
+      grid.className = "grid";
+      for (const [k, text] of entries) {
+        const label = document.createElement("label");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = picker.set().has(k);
+        cb.onchange = () => { cb.checked ? picker.set().add(k) : picker.set().delete(k); onChange(); };
+        boxes.push(cb);
+        const name = document.createElement("span");
+        name.textContent = text;
+        const n = document.createElement("small");
+        label.append(cb, name, n);
+        grid.appendChild(label);
+        countEls.push([picker, k, n, label]);
+      }
+      box.append(head, grid);
+      wrap.appendChild(box);
+    }
+  }
+  refresh();
+}
+
+function refresh() {
+  for (const [picker, k, n, label] of countEls) {
+    const c = picker.uses(k);
+    n.textContent = c;
+    label.classList.toggle("unused", c === 0);
+  }
+  $("sum-adjs").textContent = `${sel.adjs.size} of ${ALL_ADJS.length} selected`;
+
+  const n = pool().length;
+  const note = $("start-note");
+  if (n) note.textContent = `${n} sentence${n === 1 ? "" : "s"} selected.`;
+  else if (sel.forms.size === 0) note.textContent = "Pick at least one form.";
+  else note.textContent = "No sentences use only the selected adjectives. Tick more.";
+  note.classList.toggle("warn", n === 0);
+  $("start-btn").disabled = n === 0;
+}
+
+function onChange() { save(); refresh(); }
+
+function start(items) {
+  if (!items.length) return;
+  newSession(items);
+  show("drill");
+  next();
+}
+
+function next() {
+  if (state.queue.length === 0) {
+    const q = shuffle(state.items);
+    if (q.length > 1 && q[0] === state.current) [q[0], q[1]] = [q[1], q[0]];
+    state.queue = q;
+    state.round++;
+  }
+  state.current = state.queue.shift();
+  state.mode = politeness === "mix" ? (Math.random() < 0.5 ? "polite" : "plain") : politeness;
+  render();
+}
+
+function render() {
+  const s = state.current;
+  const done = state.roundSize - state.queue.length;
+  $("progress").textContent =
+    (state.round > 1 ? `Round ${state.round} · ` : "") + `${done} / ${state.roundSize}`;
+  $("score").textContent = `${state.correct} / ${state.total}`;
+  $("mode-label").textContent = state.mode === "polite" ? "polite (desu / masu)" : "plain (da / dictionary form)";
+  renderEnglish(s);
+  $("tags").innerHTML = "";
+  state.hintShown = false;
+
+  const input = $("answer");
+  input.value = "";
+  input.disabled = false;
+  input.focus();
+  $("feedback").className = "feedback hidden";
+  $("hint").textContent = "Press Enter to check.";
+  $("hint-btn").disabled = false;
+  $("skip-btn").disabled = false;
+  state.awaitingNext = false;
+}
+
+// Wrap known English words/phrases in hoverable spans (longest phrase first).
+function renderEnglish(s) {
+  const el = $("english");
+  el.textContent = "";
+  if (!showGloss) { el.textContent = s.en; return; }
+  const dict = {};
+  for (const [k, v] of Object.entries({ ...GLOSS, ...(s.gloss || {}) })) dict[k.toLowerCase()] = v;
+  const keys = Object.keys(dict).sort((a, b) => b.length - a.length)
+    .map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp(`\\b(${keys.join("|")})\\b`, "gi");
+  let last = 0, m;
+  while ((m = re.exec(s.en))) {
+    el.append(s.en.slice(last, m.index));
+    last = m.index + m[0].length;
+    const romaji = dict[m[0].toLowerCase()];
+    if (romaji == null) { el.append(m[0]); continue; }   // switched off for this sentence
+    const span = document.createElement("span");
+    span.className = "gw";
+    span.onclick = () => {};        // lets touch screens show the tooltip on tap
+    span.dataset.romaji = romaji;
+    span.textContent = m[0];
+    el.append(span);
+  }
+  el.append(s.en.slice(last));
+}
+
+function showHint() {
+  if (state.awaitingNext || state.hintShown) return;
+  state.hintShown = true;
+  // The form, then each adjective with its type.
+  const s = state.current;
+  const chips = [FORMS[s.f], ...s.adjs.map(a => `${dictForm(a)}: ${ADJS[ADJ_TYPE[a]].label}`)];
+  const wrap = $("tags");
+  for (const text of chips) {
+    const span = document.createElement("span");
+    span.className = "tag";
+    span.textContent = text;
+    wrap.appendChild(span);
+  }
+  $("hint-btn").disabled = true;
+  $("answer").focus();
+}
+
+function addNote(fb, text, cls = "note") {
+  const el = document.createElement("span");
+  el.className = cls;
+  el.textContent = text;
+  fb.appendChild(el);
+}
+
+function finish(given) {
+  const s = state.current;
+  const accepted = s.accepted[state.mode];
+  const verdict = given ? judge(given, accepted) : null;
+  const ok = verdict !== null;
+  const model = accepted[0];
+
+  state.total++;
+  if (ok) state.correct++;
+  state.history.push({ item: s, mode: state.mode, given: given || "(skipped)", ok });
+
+  const fb = $("feedback");
+  fb.className = "feedback " + (ok ? "ok" : "bad");
+  fb.innerHTML = "";
+  const head = document.createElement("span");
+  head.textContent = ok
+    ? (verdict === "order" ? "✅ Correct (different word order). Model answer: " : "✅ Correct: ")
+    : (given ? "❌ Not quite. Correct answer: " : "Answer: ");
+  const ans = document.createElement("span");
+  ans.className = "answer";
+  ans.textContent = model;
+  fb.append(head, ans);
+  addNote(fb, s.jpFor[state.mode], "jp");
+
+  const others = uniq(accepted.slice(1));
+  if (others.length)
+    addNote(fb, "Also accepted: " + others.slice(0, 4).join(" · ") + (others.length > 4 ? " …" : ""));
+  addNote(fb, "📘 " + RULES[s.type][TE_USES[s.f] ? "te" : s.f]);
+  if (TE_USES[s.f]) addNote(fb, "🔗 " + TE_USES[s.f]);
+  if (ADJ_NOTES[s.a]) addNote(fb, "⚠️ " + ADJ_NOTES[s.a]);
+  if (s.note) addNote(fb, "💡 " + s.note);
+
+  $("answer").disabled = true;
+  $("hint-btn").disabled = true;
+  $("skip-btn").disabled = true;
+  $("score").textContent = `${state.correct} / ${state.total}`;
+  $("hint").textContent = "Press Enter to continue.";
+  state.awaitingNext = true;
+}
+
+function check() {
+  const given = $("answer").value.trim();
+  if (given) finish(given);
+}
+
+function endSession() {
+  show("summary");
+  const { correct, total, history } = state;
+  $("final-score").textContent = `${correct} / ${total}`;
+  const pct = total ? Math.round((correct / total) * 100) : 0;
+  $("final-detail").textContent = total ? `${pct}% correct.` : "No answers yet.";
+
+  const missed = history.filter(h => !h.ok);
+  $("retry-btn").classList.toggle("hidden", missed.length === 0);
+  const wrap = $("missed-wrap");
+  wrap.innerHTML = "";
+  if (total && missed.length === 0) {
+    const p = document.createElement("p");
+    p.textContent = "No mistakes — perfect run! 🎉";
+    wrap.appendChild(p);
+    return;
+  }
+  if (!missed.length) return;
+
+  // Which kinds of adjective went wrong most?
+  const byType = {};
+  for (const m of missed) byType[ADJS[m.item.type].label] = (byType[ADJS[m.item.type].label] || 0) + 1;
+  const p = document.createElement("p");
+  p.className = "sub";
+  p.style.margin = "8px 0 0";
+  p.textContent = "Missed: " + Object.entries(byType).map(([k, n]) => `${n} × ${k}`).join(", ");
+
+  const h = document.createElement("h2");
+  h.textContent = "What you missed";
+  h.style.marginTop = "18px";
+  const table = document.createElement("table");
+  table.innerHTML = "<thead><tr><th>English</th><th>You typed</th><th>Correct</th></tr></thead>";
+  const tbody = document.createElement("tbody");
+  for (const m of missed) {
+    const tr = document.createElement("tr");
+    const cells = [
+      [m.item.en, "", FORMS[m.item.f].split(" — ")[0] + " · " + m.mode],
+      [m.given, "wrong"],
+      [m.item.accepted[m.mode][0], "right", m.item.jpFor[m.mode]],
+    ];
+    for (const [text, cls, sub] of cells) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      if (cls) td.className = cls;
+      if (sub) { const sm = document.createElement("small"); sm.textContent = sub; td.appendChild(sm); }
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  wrap.append(p, h, table);
+}
+
+function missedItems() {
+  const ids = new Set(state.history.filter(h => !h.ok).map(h => h.item.id));
+  return ITEMS.filter(s => ids.has(s.id));
+}
+
+// ===========================================================================
+// EVENTS
+// ===========================================================================
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if ($("screen-drill").classList.contains("hidden")) return;
+  e.preventDefault();
+  if (state.awaitingNext) next();
+  else check();
+});
+
+$("hint-btn").onclick = showHint;
+$("skip-btn").onclick = () => { if (!state.awaitingNext) finish(""); };
+$("end-btn").onclick = endSession;
+$("again-btn").onclick = () => start(pool());
+$("retry-btn").onclick = () => start(missedItems());
+$("pick-btn").onclick = () => { show("pick"); refresh(); };
+$("start-btn").onclick = () => start(pool());
+
+$("gloss-opt").checked = showGloss;
+$("gloss-opt").onchange = e => {
+  showGloss = e.target.checked;
+  try { localStorage.setItem(GLOSS_KEY, showGloss ? "on" : "off"); } catch (_) {}
+};
+
+for (const r of document.querySelectorAll('input[name="polite"]')) {
+  r.checked = r.value === politeness;
+  r.onchange = () => {
+    politeness = r.value;
+    try { localStorage.setItem(POLITE_KEY, politeness); } catch (_) {}
+  };
+}
+
+renderPicker();
+show("pick");
+</script>
+</body>
+</html>
