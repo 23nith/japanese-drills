@@ -121,6 +121,79 @@ const TAGS = {
   },
 };
 
+// ============================================================================
+// HOVER GLOSSARY: English word or phrase → romaji, shown when hovering a word
+// in the prompt. The longest phrase wins ("go home" before "go"), case is
+// ignored. Verbs give the dictionary form so the conjugation isn't given away;
+// "~" marks where a particle goes. Prepositions and location words are left
+// out on purpose: they are what is being practised.
+// A sentence can override an entry with its own  gloss: { word: "romaji" },
+// or use null to show no tooltip for that word or phrase.
+// ============================================================================
+const GLOSS = {
+  // places
+  "school": "gakkou", "university": "daigaku", "library": "toshokan", "park": "kouen",
+  "town": "machi", "bank": "ginkou", "post office": "yuubinkyoku", "home": "uchi",
+  "house": "uchi / ie", "room": "heya", "cafe": "kafe", "cafeteria": "shokudou",
+  "department store": "depaato", "supermarket": "suupaa", "convenience store": "konbini",
+  "bookstore": "hon'ya", "hotel": "hoteru", "hospital": "byouin", "company": "kaisha",
+  "temple": "otera", "sea": "umi", "bus stop": "basu tei", "restroom": "toire",
+  "karaoke": "karaoke",
+  // countries & languages
+  "japan": "nihon", "korea": "kankoku", "canada": "kanada",
+  "japanese": "nihongo", "english": "eego / eigo",
+  // people & animals
+  "friend": "tomodachi", "friends": "tomodachi", "mother": "haha / okaasan",
+  "father": "chichi / otousan", "older sister": "ane / oneesan",
+  "younger sister": "imouto", "younger brother": "otouto", "teacher": "sensei",
+  "student": "gakusei", "students": "gakusei", "doctor": "isha", "cat": "neko", "dog": "inu",
+  // things
+  "book": "hon", "books": "hon", "notebooks": "nooto", "textbook": "kyoukasho",
+  "newspaper": "shinbun", "magazines": "zasshi", "umbrella": "kasa", "wallet": "saifu",
+  "bag": "kaban", "hat": "booshi", "t-shirt": "tiishatsu", "computer": "pasokon",
+  "tv": "terebi", "chair": "isu", "desk": "tsukue", "window": "mado",
+  "air conditioner": "eakon", "chopsticks": "hashi", "pictures": "shashin",
+  "flower": "hana", "phone": "denwa",
+  // transport
+  "bus": "basu", "train": "densha", "bicycle": "jitensha", "car": "kuruma",
+  // food & drink
+  "lunch": "hirugohan", "dinner": "bangohan", "bread": "pan", "fruit": "kudamono",
+  "vegetables": "yasai", "meat": "niku", "coffee": "koohii", "green tea": "ocha",
+  "tea": "ocha", "sake": "osake",
+  // activities & other nouns
+  "movie": "eiga", "music": "ongaku", "tennis": "tenisu", "surfing": "saafin",
+  "class": "kurasu", "homework": "shukudai", "name": "namae",
+  // time
+  "every day": "mainichi", "every night": "maiban", "tonight": "konban",
+  "tomorrow": "ashita", "next year": "rainen", "next month": "raigetsu",
+  "summer": "natsu", "morning": "asa", "saturday": "doyoubi", "sundays": "nichiyoubi",
+  "monday": "getsuyoubi", "friday": "kin'youbi",
+  "one o'clock": "ichiji", "three o'clock": "sanji", "six o'clock": "rokuji",
+  "seven o'clock": "shichiji", "nine o'clock": "kuji", "ten o'clock": "juuji",
+  "eleven o'clock": "juuichiji", "two-thirty": "nijihan",
+  // other words
+  "this": "kore", "this town": "kono machi", "that": "sore", "here": "koko",
+  "whose": "dare (who)", "anything": "nani (what)", "cold": "samui", "busy": "isogashii",
+  "cute": "kawaii", "like": "suki (desu)", "please": "~te kudasai", "let's": "~mashou",
+  "there is": "aru (things) / iru (people, animals)", "is there": "aru (things) / iru (people, animals)",
+  "there are": "aru (things) / iru (people, animals)",
+  // verbs (dictionary form)
+  "go": "iku", "going": "iku", "went": "iku", "go home": "kaeru", "go out": "dekakeru",
+  "get up": "okiru", "go to bed": "neru", "meet": "au", "live": "sumu", "lives": "sumu",
+  "call": "denwa suru", "got on": "noru", "got off": "oriru", "sit": "suwaru",
+  "sitting": "suwaru", "entered": "hairu", "take a bath": "ofuro ~ hairu",
+  "take a shower": "shawaa ~ abiru", "took pictures": "shashin ~ toru",
+  "teaches": "oshieru", "borrowed": "kariru", "returned": "kaesu", "return": "kaesu",
+  "came": "kuru", "come": "kuru", "study": "benkyou suru", "eat": "taberu",
+  "eating": "taberu", "spoke": "hanasu", "talked": "hanasu", "bought": "kau",
+  "swim": "oyogu", "work": "hataraku", "works": "hataraku", "watched": "miru",
+  "sing": "utau", "forgot": "wasureru", "used": "tsukau", "read": "yomu",
+  "married": "kekkon suru", "play tennis": "tenisu ~ suru", "playing": "asobu",
+  "drink": "nomu", "drank": "nomu", "listen": "kiku", "wait": "matsu", "open": "akeru",
+  "turned off": "kesu", "watch": "miru", "cleaned": "souji suru", "wash": "arau",
+  "be absent": "yasumu", "do": "suru", "didn't eat": "taberu",
+};
+
 const SENTENCES = [
   // ---- ni ------------------------------------------------------------------
   { en: "I go to school every day.", ja: "mainichi gakkou {ni|e} ikimasu", tags: ["ni", "e"], v: "iku", n: ["gakkou"] },
@@ -205,7 +278,7 @@ const SENTENCES = [
   // ---- ya ------------------------------------------------------------------
   { en: "I bought vegetables, meat and so on at the supermarket.", ja: "suupaa de yasai ya niku o kaimashita", tags: ["ya", "de"], v: "kau", n: ["suupaa","yasai","niku"] },
   { en: "There are books, notebooks and so on on the desk.", ja: "tsukue no ue ni hon ya nooto ga arimasu", tags: ["ya", "ue"], v: "aru", n: ["tsukue","hon","nooto"] },
-  { en: "I like tennis, surfing and things like that.", ja: "tenisu ya saafin ga suki desu", tags: ["ya"], v: "desu", n: ["tenisu","saafin"] },
+  { en: "I like tennis, surfing and things like that.", ja: "tenisu ya saafin ga suki desu", tags: ["ya"], v: "desu", n: ["tenisu","saafin"], gloss: { "things like that": null } },
   { en: "I drank coffee, tea and so on at the cafe.", ja: "kafe de koohii ya ocha o nomimashita", tags: ["ya", "de"], v: "nomu", n: ["kafe","koohii","ocha"] },
 
   // ---- mo ------------------------------------------------------------------
@@ -258,7 +331,7 @@ const SENTENCES = [
     note: "Noun + no mae ni." },
   { en: "Before going to Japan, I study Japanese.", ja: "nihon {ni|e} iku mae ni nihongo o benkyou shimasu", tags: ["maeni"], v: ["benkyou suru","iku"], n: ["nihon","nihongo"] },
   { en: "After class, I go to the library.", ja: "kurasu no ato de toshokan {ni|e} ikimasu", tags: ["atode", "no"], v: "iku", n: ["kurasu","toshokan"] },
-  { en: "After work, I drink sake with friends.", ja: "shigoto no ato de tomodachi to osake o nomimasu", tags: ["atode", "to"], v: "nomu", n: ["shigoto","tomodachi","osake"] },
+  { en: "After work, I drink sake with friends.", ja: "shigoto no ato de tomodachi to osake o nomimasu", tags: ["atode", "to"], v: "nomu", n: ["shigoto","tomodachi","osake"], gloss: { work: "shigoto" } },
   { en: "After eating dinner, I go out.", ja: "bangohan o tabeta ato de dekakemasu", tags: ["atode"], v: ["taberu","dekakeru"], n: ["bangohan"],
     note: "Past (ta) form + ato de." },
   { en: "Please return the book by Friday.", ja: "kin'youbi made ni hon o kaeshite kudasai", tags: ["madeni"], v: "kaesu", n: ["hon"],
