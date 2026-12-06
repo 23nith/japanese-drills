@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Japanese Verb Form Drill</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --muted: #6b7280;
+    --line: #e5e1d8;
+    --accent: #b4432f;
+    --ok: #1f7a4d;
+    --ok-bg: #e7f5ee;
+    --bad: #b42318;
+    --bad-bg: #fdeceb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 24px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 32px;
+    width: 100%;
+    max-width: 560px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  p.sub { color: var(--muted); margin: 0 0 24px; }
+  .hidden { display: none !important; }
+
+  /* Set picker */
+  .sets { display: grid; gap: 12px; }
+  .set-btn {
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+    transition: border-color .15s, background .15s;
+  }
+  .set-btn:hover { border-color: var(--accent); background: #fdf8f6; }
+  .set-btn strong { display: block; margin-bottom: 4px; }
+  .set-btn span { color: var(--muted); font-size: 13px; }
+
+  /* Drill */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .form-label {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .form-name { font-size: 24px; font-weight: 600; margin-bottom: 24px; }
+  .prompt {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .verb { font-size: 30px; font-weight: 600; }
+  .tag {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+  .tag.casual { background: #eef2ff; color: #3730a3; }
+  .tag.polite { background: #fef3c7; color: #92400e; }
+  input[type=text] {
+    width: 100%;
+    font: inherit;
+    font-size: 20px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    outline: none;
+  }
+  input[type=text]:focus { border-color: var(--accent); }
+  input[type=text]:disabled { background: #fafafa; }
+  .feedback {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+  .feedback.ok { background: var(--ok-bg); color: var(--ok); }
+  .feedback.bad { background: var(--bad-bg); color: var(--bad); }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  button.primary, button.secondary {
+    font: inherit;
+    padding: 10px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+  button.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  button.secondary:hover { border-color: var(--ink); }
+
+  /* Summary */
+  .big-score { font-size: 40px; font-weight: 700; margin: 8px 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 16px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+  td.wrong { color: var(--bad); }
+  td.right { color: var(--ok); }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- Screen 1: pick a set -->
+  <section id="screen-pick">
+    <h1>Japanese Verb Form Drill</h1>
+    <p class="sub">Pick a set. Forms come up in shuffled order; type each answer in romaji.</p>
+    <div class="sets" id="set-list"></div>
+  </section>
+
+  <!-- Screen 2: drill -->
+  <section id="screen-drill" class="hidden">
+    <div class="topbar">
+      <span id="set-indicator"></span>
+      <span>Score: <strong id="score"></strong></span>
+    </div>
+    <div class="form-label">Form</div>
+    <div class="form-name" id="form-name"></div>
+
+    <div class="prompt">
+      <span class="verb" id="verb"></span>
+      <span class="tag" id="register"></span>
+    </div>
+    <input type="text" id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type the form in romaji…">
+    <div id="feedback" class="feedback hidden"></div>
+    <div class="hint" id="hint">Press Enter to check.</div>
+
+    <div class="actions">
+      <button class="secondary" id="end-btn">End session</button>
+    </div>
+  </section>
+
+  <!-- Screen 3: summary -->
+  <section id="screen-summary" class="hidden">
+    <h2>Session summary</h2>
+    <div class="big-score" id="final-score"></div>
+    <div class="sub" id="final-detail"></div>
+    <div id="missed-wrap"></div>
+    <div class="actions">
+      <button class="primary" id="again-btn">Drill this set again</button>
+      <button class="secondary" id="pick-btn">Pick another set</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// ---------------------------------------------------------------------------
+// DATA
+// To add a verb later: add one more entry to VERBS with the same form keys.
+// Each form is [casual, polite]; use null where a form has no polite version.
+// ---------------------------------------------------------------------------
+const VERBS = {
+  taberu: {
+    te:          ["tabete",         null],
+    request:     ["tabete",         "tabete kudasai"],
+    negative:    ["tabenai",        "tabemasen"],
+    negRequest:  ["tabenaide",      "tabenaide kudasai"],
+    teiru:       ["tabete iru",     "tabete imasu"],
+    tara:        ["tabetara",       "tabemashitara"],
+    volitional:  ["tabeyou",        "tabemashou"],
+    ba:          ["tabereba",       null],
+    tai:         ["tabetai",        "tabetai desu"],
+    potential:   ["taberareru",     "taberaremasu"],
+    temoii:      ["tabete mo ii",   "tabete mo ii desu"],
+    obligation:  ["tabenakya",      "tabenakereba narimasen"],
+    temiru:      ["tabete miru",    "tabete mimasu"],
+    teshimau:    ["tabechau",       "tabete shimaimasu"],
+    nagara:      ["tabenagara",     null],
+    tari:        ["tabetari suru",  "tabetari shimasu"],
+    passive:     ["taberareru",     "taberaremasu"],
+    causative:   ["tabesaseru",     "tabesasemasu"],
+    causPassive: ["tabesaserareru", "tabesaseraremasu"],
+    command:     ["tabero",         "tabenasai"],
+  },
+  nomu: {
+    te:          ["nonde",          null],
+    request:     ["nonde",          "nonde kudasai"],
+    negative:    ["nomanai",        "nomimasen"],
+    negRequest:  ["nomanaide",      "nomanaide kudasai"],
+    teiru:       ["nonde iru",      "nonde imasu"],
+    tara:        ["nondara",        "nomimashitara"],
+    volitional:  ["nomou",          "nomimashou"],
+    ba:          ["nomeba",         null],
+    tai:         ["nomitai",        "nomitai desu"],
+    potential:   ["nomeru",         "nomemasu"],
+    temoii:      ["nonde mo ii",    "nonde mo ii desu"],
+    obligation:  ["nomanakya",      "nomanakereba narimasen"],
+    temiru:      ["nonde miru",     "nonde mimasu"],
+    teshimau:    ["nonjau",         "nonde shimaimasu"],
+    nagara:      ["nominagara",     null],
+    tari:        ["nondari suru",   "nondari shimasu"],
+    passive:     ["nomareru",       "nomaremasu"],
+    causative:   ["nomaseru",       "nomasemasu"],
+    causPassive: ["nomaserareru",   "nomaseraremasu"],
+    command:     ["nome",           "nominasai"],
+  },
+  kaku: {
+    te:          ["kaite",          null],
+    request:     ["kaite",          "kaite kudasai"],
+    negative:    ["kakanai",        "kakimasen"],
+    negRequest:  ["kakanaide",      "kakanaide kudasai"],
+    teiru:       ["kaite iru",      "kaite imasu"],
+    tara:        ["kaitara",        "kakimashitara"],
+    volitional:  ["kakou",          "kakimashou"],
+    ba:          ["kakeba",         null],
+    tai:         ["kakitai",        "kakitai desu"],
+    potential:   ["kakeru",         "kakemasu"],
+    temoii:      ["kaite mo ii",    "kaite mo ii desu"],
+    obligation:  ["kakanakya",      "kakanakereba narimasen"],
+    temiru:      ["kaite miru",     "kaite mimasu"],
+    teshimau:    ["kaichau",        "kaite shimaimasu"],
+    nagara:      ["kakinagara",     null],
+    tari:        ["kaitari suru",   "kaitari shimasu"],
+    passive:     ["kakareru",       "kakaremasu"],
+    causative:   ["kakaseru",       "kakasemasu"],
+    causPassive: ["kakaserareru",   "kakaseraremasu"],
+    command:     ["kake",           "kakinasai"],
+  },
+};
+
+const FORM_LABELS = {
+  te:          "Te-form (connective)",
+  request:     "Request",
+  negative:    "Negative",
+  negRequest:  "Negative request",
+  teiru:       "Progressive / state",
+  tara:        "(If/once it is done) conditional (certain to happen)",
+  volitional:  "Volitional (let's)",
+  ba:          "(If and only if) conditional",
+  tai:         "Want to",
+  potential:   "Potential (can)",
+  temoii:      "Te mo ii (permission)",
+  obligation:  "Obligation (must)",
+  temiru:      "Try",
+  teshimau:    "Completely / regret",
+  nagara:      "Nagara (while)",
+  tari:        "Tari… tari (things like)",
+  passive:     "Passive",
+  causative:   "Causative",
+  causPassive: "Causative-passive",
+  command:     "Command",
+};
+
+const SETS = {
+  1: ["te", "request", "negative", "negRequest", "teiru"],
+  2: ["tara", "volitional", "ba", "tai", "potential"],
+  3: ["temoii", "obligation", "temiru", "teshimau", "nagara"],
+  4: ["tari", "passive", "causative", "causPassive", "command"],
+};
+
+// ---------------------------------------------------------------------------
+// STATE
+// ---------------------------------------------------------------------------
+let state = null;
+
+function newSession(setNum) {
+  state = {
+    setNum,
+    queue: [],          // shuffled form keys still to come
+    lastForm: null,     // to avoid repeating across reshuffles
+    formKey: null,
+    prompts: [],        // [{verb, register, expected}]
+    promptIdx: 0,
+    awaitingNext: false,
+    correct: 0,
+    total: 0,
+    history: [],        // [{formKey, verb, register, given, expected, ok}]
+  };
+}
+
+// ---------------------------------------------------------------------------
+// HELPERS
+// ---------------------------------------------------------------------------
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Lowercase, drop spaces and trailing punctuation so "Tabete  Iru." == "tabeteiru"
+function normalize(s) {
+  return s.toLowerCase().replace(/[\s.!?。！？]/g, "");
+}
+
+function nextForm() {
+  if (state.queue.length === 0) {
+    let q = shuffle(SETS[state.setNum]);
+    if (q.length > 1 && q[0] === state.lastForm) {
+      [q[0], q[1]] = [q[1], q[0]];
+    }
+    state.queue = q;
+  }
+  state.formKey = state.queue.shift();
+  state.lastForm = state.formKey;
+
+  // Build prompts: each verb, casual then polite (skip missing polite forms)
+  state.prompts = [];
+  for (const verb of Object.keys(VERBS)) {
+    const [casual, polite] = VERBS[verb][state.formKey];
+    if (casual) state.prompts.push({ verb, register: "casual", expected: casual });
+    if (polite) state.prompts.push({ verb, register: "polite", expected: polite });
+  }
+  state.promptIdx = 0;
+}
+
+// ---------------------------------------------------------------------------
+// UI
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+
+function show(screen) {
+  for (const s of ["pick", "drill", "summary"]) {
+    $("screen-" + s).classList.toggle("hidden", s !== screen);
+  }
+}
+
+function renderSetList() {
+  const wrap = $("set-list");
+  wrap.innerHTML = "";
+  for (const num of Object.keys(SETS)) {
+    const btn = document.createElement("button");
+    btn.className = "set-btn";
+    const title = document.createElement("strong");
+    title.textContent = "Set " + num;
+    const forms = document.createElement("span");
+    forms.textContent = SETS[num].map(k => FORM_LABELS[k]).join(" · ");
+    btn.append(title, forms);
+    btn.onclick = () => startSet(Number(num));
+    wrap.appendChild(btn);
+  }
+}
+
+function startSet(num) {
+  newSession(num);
+  nextForm();
+  show("drill");
+  renderPrompt();
+}
+
+function renderPrompt() {
+  const p = state.prompts[state.promptIdx];
+  $("set-indicator").textContent =
+    `Set ${state.setNum} · ${state.promptIdx + 1} / ${state.prompts.length}`;
+  $("score").textContent = `${state.correct} / ${state.total}`;
+  $("form-name").textContent = FORM_LABELS[state.formKey];
+  $("verb").textContent = p.verb;
+  const tag = $("register");
+  tag.textContent = p.register;
+  tag.className = "tag " + p.register;
+
+  const input = $("answer");
+  input.value = "";
+  input.disabled = false;
+  input.focus();
+  $("feedback").className = "feedback hidden";
+  $("hint").textContent = "Press Enter to check.";
+  state.awaitingNext = false;
+}
+
+function checkAnswer() {
+  const input = $("answer");
+  const given = input.value.trim();
+  if (!given) return;
+
+  const p = state.prompts[state.promptIdx];
+  const ok = normalize(given) === normalize(p.expected);
+
+  state.total++;
+  if (ok) state.correct++;
+  state.history.push({
+    formKey: state.formKey, verb: p.verb, register: p.register,
+    given, expected: p.expected, ok,
+  });
+
+  const fb = $("feedback");
+  fb.className = "feedback " + (ok ? "ok" : "bad");
+  fb.textContent = ok
+    ? `✅ Correct: ${p.expected}`
+    : `❌ Not quite. Correct answer: ${p.expected}`;
+
+  input.disabled = true;
+  $("score").textContent = `${state.correct} / ${state.total}`;
+  const lastOfForm = state.promptIdx === state.prompts.length - 1;
+  $("hint").textContent = lastOfForm
+    ? "Press Enter for the next form."
+    : "Press Enter to continue.";
+  state.awaitingNext = true;
+}
+
+function advance() {
+  state.promptIdx++;
+  if (state.promptIdx >= state.prompts.length) {
+    nextForm();
+  }
+  renderPrompt();
+}
+
+function endSession() {
+  show("summary");
+  const { correct, total, history } = state;
+  $("final-score").textContent = `${correct} / ${total}`;
+  const pct = total ? Math.round((correct / total) * 100) : 0;
+  $("final-detail").textContent = total
+    ? `${pct}% correct in Set ${state.setNum}.`
+    : `No answers yet in Set ${state.setNum}.`;
+
+  const missed = history.filter(h => !h.ok);
+  const wrap = $("missed-wrap");
+  wrap.innerHTML = "";
+  if (total && missed.length === 0) {
+    const p = document.createElement("p");
+    p.textContent = "No mistakes — perfect run! 🎉";
+    wrap.appendChild(p);
+    return;
+  }
+  if (missed.length === 0) return;
+
+  const h = document.createElement("h2");
+  h.textContent = "What you missed";
+  const table = document.createElement("table");
+  table.innerHTML =
+    "<thead><tr><th>Form</th><th>Verb</th><th>You typed</th><th>Correct</th></tr></thead>";
+  const tbody = document.createElement("tbody");
+  for (const m of missed) {
+    const tr = document.createElement("tr");
+    const cells = [
+      [FORM_LABELS[m.formKey], ""],
+      [`${m.verb} (${m.register})`, ""],
+      [m.given, "wrong"],
+      [m.expected, "right"],
+    ];
+    for (const [text, cls] of cells) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      if (cls) td.className = cls;
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  wrap.append(h, table);
+}
+
+// ---------------------------------------------------------------------------
+// EVENTS
+// ---------------------------------------------------------------------------
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if ($("screen-drill").classList.contains("hidden")) return;
+  e.preventDefault();
+  if (state.awaitingNext) advance();
+  else checkAnswer();
+});
+
+$("end-btn").onclick = endSession;
+$("again-btn").onclick = () => startSet(state.setNum);
+$("pick-btn").onclick = () => show("pick");
+
+renderSetList();
+show("pick");
+</script>
+</body>
+</html>
