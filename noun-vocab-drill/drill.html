@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Japanese Noun Drill</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --muted: #6b7280;
+    --line: #e5e1d8;
+    --accent: #b4432f;
+    --ok: #1f7a4d;
+    --ok-bg: #e7f5ee;
+    --bad: #b42318;
+    --bad-bg: #fdeceb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 24px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 32px;
+    width: 100%;
+    max-width: 620px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  p.sub { color: var(--muted); margin: 0 0 24px; }
+  .hidden { display: none !important; }
+
+  /* Setup: set picker */
+  .step { font-size: 13px; font-weight: 600; color: var(--accent); margin: 0 0 10px; }
+  .link-btns { margin: -4px 0 10px; }
+  .link-btns button {
+    background: none; border: none; color: var(--accent); cursor: pointer;
+    font: inherit; font-size: 13px; padding: 0 10px 0 0;
+  }
+  .group-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin: 14px 0 -2px;
+  }
+  .group-title:first-child { margin-top: 0; }
+  .sets { display: grid; gap: 10px; }
+  .set-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 14px;
+    transition: border-color .15s, background .15s;
+  }
+  .set-card.selected { border-color: var(--accent); background: #fdf8f6; }
+  .set-head { display: flex; align-items: center; gap: 10px; }
+  .set-head label { display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; min-width: 0; }
+  .set-head small { color: var(--muted); font-size: 13px; }
+  .set-head .tally { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .set-head button.toggle {
+    background: none; border: none; color: var(--accent); cursor: pointer;
+    font: inherit; font-size: 13px; padding: 0; white-space: nowrap;
+  }
+  .item-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 4px 16px;
+    margin: 8px 0 2px 26px;
+  }
+  .item-list label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; font-size: 14px; }
+  .count { font-size: 13px; color: var(--muted); margin: 0; }
+  .count.warn { color: var(--bad); }
+  .start-row {
+    display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap;
+    position: sticky; bottom: 0; background: var(--card); padding: 12px 0 4px;
+  }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Drill */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .label {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .english { font-size: 30px; font-weight: 600; margin-bottom: 24px; }
+  input[type=text] {
+    width: 100%;
+    font: inherit;
+    font-size: 20px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    outline: none;
+  }
+  input[type=text]:focus { border-color: var(--accent); }
+  input[type=text]:disabled { background: #fafafa; }
+  .feedback { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 15px; line-height: 1.5; }
+  .feedback.ok { background: var(--ok-bg); color: var(--ok); }
+  .feedback.bad { background: var(--bad-bg); color: var(--bad); }
+  .feedback .jp { display: block; color: var(--ink); font-size: 14px; margin-top: 4px; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  button.primary, button.secondary { font: inherit; padding: 10px 18px; border-radius: 10px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+  button.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  button.secondary:hover { border-color: var(--ink); }
+
+  /* Summary */
+  .big-score { font-size: 40px; font-weight: 700; margin: 8px 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 16px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+  td.wrong { color: var(--bad); }
+  td.right { color: var(--ok); }
+  .home-link { display: inline-block; margin-bottom: 12px; color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+  .home-link:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <a class="home-link" href="../index.html">&larr; All drills</a>
+
+  <!-- Screen 1: setup -->
+  <section id="screen-pick">
+    <h1>Japanese Noun Drill</h1>
+    <p class="sub">You get the English noun; type the Japanese in romaji.
+      Long vowels can be typed either way (<em>koukou</em> or <em>kookoo</em>, <em>sensei</em> or <em>sensee</em>).</p>
+
+    <p class="step">Choose one or more sets</p>
+    <div class="link-btns">
+      <button id="all-btn">Select all</button>
+      <button id="none-btn">Clear</button>
+      <button id="expand-btn">Show all words</button>
+    </div>
+    <div class="sets" id="set-list"></div>
+    <div class="start-row">
+      <button class="primary" id="start-btn">Start drill</button>
+      <span class="count" id="start-note"></span>
+    </div>
+  </section>
+
+  <!-- Screen 2: drill -->
+  <section id="screen-drill" class="hidden">
+    <div class="topbar">
+      <span id="progress"></span>
+      <span>Score: <strong id="score"></strong></span>
+    </div>
+    <div class="label">English</div>
+    <div class="english" id="english"></div>
+
+    <input type="text" id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type the noun in romaji…">
+    <div id="feedback" class="feedback hidden"></div>
+    <div class="hint" id="hint">Press Enter to check.</div>
+
+    <div class="actions">
+      <button class="secondary" id="end-btn">End session</button>
+    </div>
+  </section>
+
+  <!-- Screen 3: summary -->
+  <section id="screen-summary" class="hidden">
+    <h2>Session summary</h2>
+    <div class="big-score" id="final-score"></div>
+    <div class="sub" id="final-detail"></div>
+    <div id="missed-wrap"></div>
+    <div class="actions">
+      <button class="primary" id="again-btn">Drill again</button>
+      <button class="secondary hidden" id="missed-btn">Drill only the missed ones</button>
+      <button class="secondary" id="pick-btn">Change sets</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// ============================================================================
+// NOUN LIST (from nihonggo-tutor/Word Bank/nouns.txt)
+// To add a noun: one line with id, romaji, English, kana and kanji, then add
+// its id to a set below. Optional alt: extra accepted answers. Optional note:
+// tip shown only after answering (keep hints out of `en`).
+// Left out on purpose: suffixes (~san, ~jin, ~ji, ~go, ...), pronouns
+// (watashi, anata, boku), question words (nan, itsu, ikura) and oishii.
+// ============================================================================
+const NOUNS = [
+  // School
+  { id: "daigaku",      romaji: "daigaku",      en: "college; university",          kana: "だいがく",       kanji: "大学" },
+  { id: "koukou",       romaji: "koukou",       en: "high school",                  kana: "こうこう",       kanji: "高校" },
+  { id: "gakusei",      romaji: "gakusei",      en: "student",                      kana: "がくせい",       kanji: "学生" },
+  { id: "daigakusei",   romaji: "daigakusei",   en: "college student",              kana: "だいがくせい",   kanji: "大学生" },
+  { id: "ryuugakusei",  romaji: "ryuugakusei",  en: "international / exchange student", kana: "りゅうがくせい", kanji: "留学生" },
+  { id: "sensei",       romaji: "sensei",       en: "teacher; professor",           kana: "せんせい",       kanji: "先生" },
+  { id: "ichinensei",   romaji: "ichinensei",   en: "first-year student",           kana: "いちねんせい",   kanji: "一年生" },
+  { id: "koukousei",    romaji: "koukousei",    en: "high school student",          kana: "こうこうせい",   kanji: "高校生" },
+  { id: "daigakuinsei", romaji: "daigakuinsei", en: "graduate student",             kana: "だいがくいんせい", kanji: "大学院生" },
+
+  // People
+  { id: "tomodachi",    romaji: "tomodachi",    en: "friend",                       kana: "ともだち",       kanji: "友達" },
+  { id: "nihonjin",     romaji: "nihonjin",     en: "Japanese person",              kana: "にほんじん",     kanji: "日本人" },
+  { id: "hito",         romaji: "hito",         en: "person",                       kana: "ひと",           kanji: "人" },
+  { id: "kodomo",       romaji: "kodomo",       en: "child",                        kana: "こども",         kanji: "子供" },
+  { id: "otokonohito",  romaji: "otoko no hito", en: "man",                         kana: "おとこのひと",   kanji: "男の人" },
+  { id: "onnanohito",   romaji: "onna no hito", en: "woman",                        kana: "おんなのひと",   kanji: "女の人" },
+  { id: "ojiisan",      romaji: "ojiisan",      en: "grandfather; old man",         kana: "おじいさん",     kanji: "" },
+  { id: "obaasan",      romaji: "obaasan",      en: "grandmother; old woman",       kana: "おばあさん",     kanji: "" },
+
+  // Family (someone else's / polite)
+  { id: "okaasan",      romaji: "okaasan",      en: "mother (someone else's / polite)", kana: "おかあさん",   kanji: "お母さん" },
+  { id: "otousan",      romaji: "otousan",      en: "father (someone else's / polite)", kana: "おとうさん",   kanji: "お父さん" },
+  { id: "oneesan",      romaji: "oneesan",      en: "older sister (someone else's / polite)", kana: "おねえさん", kanji: "お姉さん" },
+  { id: "oniisan",      romaji: "oniisan",      en: "older brother (someone else's / polite)", kana: "おにいさん", kanji: "お兄さん" },
+  { id: "kazoku",       romaji: "kazoku",       en: "family",                       kana: "かぞく",         kanji: "家族" },
+  { id: "kyoudai",      romaji: "kyoudai",      en: "brothers and sisters; siblings", kana: "きょうだい",   kanji: "兄弟" },
+
+  // Family (my own)
+  { id: "chichi",       romaji: "chichi",       en: "(my) father",                  kana: "ちち",           kanji: "父" },
+  { id: "haha",         romaji: "haha",         en: "(my) mother",                  kana: "はは",           kanji: "母" },
+  { id: "ani",          romaji: "ani",          en: "(my) older brother",           kana: "あに",           kanji: "兄" },
+  { id: "ane",          romaji: "ane",          en: "(my) older sister",            kana: "あね",           kanji: "姉" },
+  { id: "imouto",       romaji: "imouto",       en: "(my) younger sister",          kana: "いもうと",       kanji: "妹" },
+  { id: "otouto",       romaji: "otouto",       en: "(my) younger brother",         kana: "おとうと",       kanji: "弟" },
+
+  // Work
+  { id: "isha",         romaji: "isha",         en: "doctor",                       kana: "いしゃ",         kanji: "医者" },
+  { id: "kaishain",     romaji: "kaishain",     en: "office worker; company employee", kana: "かいしゃいん", kanji: "会社員" },
+  { id: "kangoshi",     romaji: "kangoshi",     en: "nurse",                        kana: "かんごし",       kanji: "看護師" },
+  { id: "shufu",        romaji: "shufu",        en: "housewife",                    kana: "しゅふ",         kanji: "主婦" },
+  { id: "bengoshi",     romaji: "bengoshi",     en: "lawyer",                       kana: "べんごし",       kanji: "弁護士" },
+  { id: "kaisha",       romaji: "kaisha",       en: "company",                      kana: "かいしゃ",       kanji: "会社" },
+  { id: "shigoto",      romaji: "shigoto",      en: "job; work; occupation",        kana: "しごと",         kanji: "仕事" },
+  { id: "arubaito",     romaji: "arubaito",     en: "part-time job",                kana: "アルバイト",     kanji: "", alt: ["baito"], note: "colloquially バイト (baito)" },
+
+  // Clock
+  { id: "ima",          romaji: "ima",          en: "now",                          kana: "いま",           kanji: "今" },
+  { id: "gozen",        romaji: "gozen",        en: "A.M.",                         kana: "ごぜん",         kanji: "午前" },
+  { id: "gogo",         romaji: "gogo",         en: "P.M.; afternoon",              kana: "ごご",           kanji: "午後" },
+  { id: "ichiji",       romaji: "ichiji",       en: "one o'clock",                  kana: "いちじ",         kanji: "一時" },
+  { id: "han",          romaji: "han",          en: "half (past the hour)",         kana: "はん",           kanji: "半" },
+  { id: "nijihan",      romaji: "nijihan",      en: "two thirty (2:30)",            kana: "にじはん",       kanji: "二時半" },
+  { id: "ichijikan",    romaji: "ichijikan",    en: "one hour",                     kana: "いちじかん",     kanji: "一時間" },
+
+  // Times of day
+  { id: "asa",          romaji: "asa",          en: "morning",                      kana: "あさ",           kanji: "朝" },
+  { id: "kesa",         romaji: "kesa",         en: "this morning",                 kana: "けさ",           kanji: "今朝" },
+  { id: "yoru",         romaji: "yoru",         en: "night",                        kana: "よる",           kanji: "夜" },
+  { id: "konban",       romaji: "konban",       en: "tonight",                      kana: "こんばん",       kanji: "今晩", alt: ["komban"] },
+  { id: "mainichi",     romaji: "mainichi",     en: "every day",                    kana: "まいにち",       kanji: "毎日" },
+  { id: "maiban",       romaji: "maiban",       en: "every night",                  kana: "まいばん",       kanji: "毎晩" },
+  { id: "toki",         romaji: "toki",         en: "when…; at the time of…",       kana: "とき",           kanji: "時", note: "used as 〜の時 (~no toki)" },
+
+  // Days
+  { id: "kinou",        romaji: "kinou",        en: "yesterday",                    kana: "きのう",         kanji: "昨日" },
+  { id: "kyou",         romaji: "kyou",         en: "today",                        kana: "きょう",         kanji: "今日" },
+  { id: "ashita",       romaji: "ashita",       en: "tomorrow",                     kana: "あした",         kanji: "明日" },
+  { id: "asatte",       romaji: "asatte",       en: "the day after tomorrow",       kana: "あさって",       kanji: "" },
+  { id: "shuumatsu",    romaji: "shuumatsu",    en: "weekend",                      kana: "しゅうまつ",     kanji: "週末" },
+  { id: "tanjoubi",     romaji: "tanjoubi",     en: "birthday",                     kana: "たんじょうび",   kanji: "誕生日" },
+  { id: "yasumi",       romaji: "yasumi",       en: "holiday; day off; absence",    kana: "やすみ",         kanji: "休み" },
+
+  // Days of the week
+  { id: "getsuyoubi",   romaji: "getsuyoubi",   en: "Monday",                       kana: "げつようび",     kanji: "月曜日" },
+  { id: "kayoubi",      romaji: "kayoubi",      en: "Tuesday",                      kana: "かようび",       kanji: "火曜日" },
+  { id: "suiyoubi",     romaji: "suiyoubi",     en: "Wednesday",                    kana: "すいようび",     kanji: "水曜日" },
+  { id: "mokuyoubi",    romaji: "mokuyoubi",    en: "Thursday",                     kana: "もくようび",     kanji: "木曜日" },
+  { id: "kinyoubi",     romaji: "kin'youbi",    en: "Friday",                       kana: "きんようび",     kanji: "金曜日" },
+  { id: "doyoubi",      romaji: "doyoubi",      en: "Saturday",                     kana: "どようび",       kanji: "土曜日" },
+  { id: "nichiyoubi",   romaji: "nichiyoubi",   en: "Sunday",                       kana: "にちようび",     kanji: "日曜日" },
+
+  // Weeks, months, years
+  { id: "senshuu",      romaji: "senshuu",      en: "last week",                    kana: "せんしゅう",     kanji: "先週" },
+  { id: "konshuu",      romaji: "konshuu",      en: "this week",                    kana: "こんしゅう",     kanji: "今週" },
+  { id: "raishuu",      romaji: "raishuu",      en: "next week",                    kana: "らいしゅう",     kanji: "来週" },
+  { id: "maishuu",      romaji: "maishuu",      en: "every week",                   kana: "まいしゅう",     kanji: "毎週" },
+  { id: "kongetsu",     romaji: "kongetsu",     en: "this month",                   kana: "こんげつ",       kanji: "今月" },
+  { id: "raigetsu",     romaji: "raigetsu",     en: "next month",                   kana: "らいげつ",       kanji: "来月" },
+  { id: "rainen",       romaji: "rainen",       en: "next year",                    kana: "らいねん",       kanji: "来年" },
+
+  // Countries
+  { id: "nihon",        romaji: "nihon",        en: "Japan",                        kana: "にほん",         kanji: "日本", alt: ["nippon"] },
+  { id: "amerika",      romaji: "amerika",      en: "America",                      kana: "アメリカ",       kanji: "" },
+  { id: "igirisu",      romaji: "igirisu",      en: "Britain; UK",                  kana: "イギリス",       kanji: "" },
+  { id: "oosutoraria",  romaji: "oosutoraria",  en: "Australia",                    kana: "オーストラリア", kanji: "" },
+  { id: "kankoku",      romaji: "kankoku",      en: "Korea",                        kana: "かんこく",       kanji: "韓国" },
+  { id: "kanada",       romaji: "kanada",       en: "Canada",                       kana: "カナダ",         kanji: "" },
+  { id: "chuugoku",     romaji: "chuugoku",     en: "China",                        kana: "ちゅうごく",     kanji: "中国" },
+  { id: "indo",         romaji: "indo",         en: "India",                        kana: "インド",         kanji: "" },
+  { id: "ejiputo",      romaji: "ejiputo",      en: "Egypt",                        kana: "エジプト",       kanji: "" },
+  { id: "firipin",      romaji: "firipin",      en: "Philippines",                  kana: "フィリピン",     kanji: "", alt: ["firippin"] },
+  { id: "supein",       romaji: "supein",       en: "Spain",                        kana: "スペイン",       kanji: "" },
+  { id: "kuni",         romaji: "kuni",         en: "country; place of origin",     kana: "くに",           kanji: "国" },
+
+  // Places
+  { id: "ie",           romaji: "ie",           en: "house; home",                  kana: "いえ",           kanji: "家", alt: ["uchi"] },
+  { id: "uchi",         romaji: "uchi",         en: "home; my place",               kana: "うち",           kanji: "", alt: ["ie"] },
+  { id: "gakkou",       romaji: "gakkou",       en: "school",                       kana: "がっこう",       kanji: "学校" },
+  { id: "toire",        romaji: "toire",        en: "toilet; restroom",             kana: "トイレ",         kanji: "" },
+  { id: "shokudou",     romaji: "shokudou",     en: "cafeteria; dining commons",    kana: "しょくどう",     kanji: "食堂" },
+  { id: "tokoro",       romaji: "tokoro",       en: "place",                        kana: "ところ",         kanji: "所" },
+  { id: "kafe",         romaji: "kafe",         en: "cafe",                         kana: "カフェ",         kanji: "" },
+  { id: "otera",        romaji: "otera",        en: "temple",                       kana: "おてら",         kanji: "お寺", alt: ["tera"] },
+  { id: "kouen",        romaji: "kouen",        en: "park",                         kana: "こうえん",       kanji: "公園" },
+  { id: "basutei",      romaji: "basu tei",     en: "bus stop",                     kana: "バスてい",       kanji: "バス停" },
+  { id: "machi",        romaji: "machi",        en: "town; city",                   kana: "まち",           kanji: "町" },
+  { id: "resutoran",    romaji: "resutoran",    en: "restaurant",                   kana: "レストラン",     kanji: "" },
+  { id: "ginkou",       romaji: "ginkou",       en: "bank",                         kana: "ぎんこう",       kanji: "銀行" },
+  { id: "konbini",      romaji: "konbini",      en: "convenience store",            kana: "コンビニ",       kanji: "", alt: ["kombini"] },
+  { id: "yuubinkyoku",  romaji: "yuubinkyoku",  en: "post office",                  kana: "ゆうびんきょく", kanji: "郵便局" },
+  { id: "toshokan",     romaji: "toshokan",     en: "library",                      kana: "としょかん",     kanji: "図書館" },
+  { id: "byouin",       romaji: "byouin",       en: "hospital",                     kana: "びょういん",     kanji: "病院" },
+  { id: "hoteru",       romaji: "hoteru",       en: "hotel",                        kana: "ホテル",         kanji: "" },
+  { id: "honya",        romaji: "hon'ya",       en: "bookstore",                    kana: "ほんや",         kanji: "本屋" },
+  { id: "suupaa",       romaji: "suupaa",       en: "supermarket",                  kana: "スーパー",       kanji: "" },
+  { id: "depaato",      romaji: "depaato",      en: "department store",             kana: "デパート",       kanji: "" },
+
+  // Majors
+  { id: "ajiakenkyuu",  romaji: "ajia kenkyuu", en: "Asian studies",                kana: "アジアけんきゅう", kanji: "アジア研究" },
+  { id: "keizai",       romaji: "keizai",       en: "economics",                    kana: "けいざい",       kanji: "経済" },
+  { id: "kougaku",      romaji: "kougaku",      en: "engineering",                  kana: "こうがく",       kanji: "工学" },
+  { id: "kokusaikankei", romaji: "kokusai kankei", en: "international relations",   kana: "こくさいかんけい", kanji: "国際関係" },
+  { id: "konpyuutaa",   romaji: "konpyuutaa",   en: "computer science (major)",     kana: "コンピューター", kanji: "", alt: ["kompyuutaa"] },
+  { id: "seiji",        romaji: "seiji",        en: "politics",                     kana: "せいじ",         kanji: "政治" },
+  { id: "seibutsugaku", romaji: "seibutsugaku", en: "biology",                      kana: "せいぶつがく",   kanji: "生物学" },
+  { id: "bijinesu",     romaji: "bijinesu",     en: "business",                     kana: "ビジネス",       kanji: "" },
+  { id: "bungaku",      romaji: "bungaku",      en: "literature",                   kana: "ぶんがく",       kanji: "文学" },
+  { id: "rekishi",      romaji: "rekishi",      en: "history",                      kana: "れきし",         kanji: "歴史" },
+  { id: "eigo",         romaji: "eigo",         en: "English (language)",           kana: "えいご",         kanji: "英語" },
+  { id: "nihongo",      romaji: "nihongo",      en: "Japanese language",            kana: "にほんご",       kanji: "日本語" },
+
+  // Class & study
+  { id: "kurasu",       romaji: "kurasu",       en: "class",                        kana: "クラス",         kanji: "" },
+  { id: "shukudai",     romaji: "shukudai",     en: "homework",                     kana: "しゅくだい",     kanji: "宿題" },
+  { id: "tesuto",       romaji: "tesuto",       en: "test",                         kana: "テスト",         kanji: "" },
+  { id: "kanji",        romaji: "kanji",        en: "kanji; Chinese character",     kana: "かんじ",         kanji: "漢字" },
+  { id: "kyoukasho",    romaji: "kyoukasho",    en: "textbook",                     kana: "きょうかしょ",   kanji: "教科書" },
+  { id: "peeji",        romaji: "peeji",        en: "page",                         kana: "ページ",         kanji: "" },
+  { id: "repooto",      romaji: "repooto",      en: "(term) paper; report",         kana: "レポート",       kanji: "" },
+  { id: "tsugi",        romaji: "tsugi",        en: "next",                         kana: "つぎ",           kanji: "次" },
+
+  // Things you carry / wear
+  { id: "kasa",         romaji: "kasa",         en: "umbrella",                     kana: "かさ",           kanji: "傘" },
+  { id: "kaban",        romaji: "kaban",        en: "bag",                          kana: "かばん",         kanji: "" },
+  { id: "kutsu",        romaji: "kutsu",        en: "shoes",                        kana: "くつ",           kanji: "靴" },
+  { id: "saifu",        romaji: "saifu",        en: "wallet",                       kana: "さいふ",         kanji: "財布" },
+  { id: "jiinzu",       romaji: "jiinzu",       en: "jeans",                        kana: "ジーンズ",       kanji: "", alt: ["jinzu"] },
+  { id: "tiishatsu",    romaji: "tiishatsu",    en: "T-shirt",                      kana: "Tシャツ",        kanji: "", alt: ["tshatsu", "tishatsu"] },
+  { id: "boushi",       romaji: "boushi",       en: "hat; cap",                     kana: "ぼうし",         kanji: "帽子" },
+  { id: "megane",       romaji: "megane",       en: "glasses",                      kana: "めがね",         kanji: "眼鏡" },
+  { id: "tokei",        romaji: "tokei",        en: "watch; clock",                 kana: "とけい",         kanji: "時計" },
+
+  // Reading & gadgets
+  { id: "hon",          romaji: "hon",          en: "book",                         kana: "ほん",           kanji: "本" },
+  { id: "nooto",        romaji: "nooto",        en: "notebook",                     kana: "ノート",         kanji: "" },
+  { id: "pen",          romaji: "pen",          en: "pen",                          kana: "ペン",           kanji: "" },
+  { id: "shinbun",      romaji: "shinbun",      en: "newspaper",                    kana: "しんぶん",       kanji: "新聞", alt: ["shimbun"] },
+  { id: "zasshi",       romaji: "zasshi",       en: "magazine",                     kana: "ざっし",         kanji: "雑誌" },
+  { id: "sumaho",       romaji: "sumaho",       en: "smartphone; mobile",           kana: "スマホ",         kanji: "" },
+  { id: "denwa",        romaji: "denwa",        en: "telephone",                    kana: "でんわ",         kanji: "電話" },
+  { id: "pasokon",      romaji: "pasokon",      en: "personal computer",            kana: "パソコン",       kanji: "" },
+  { id: "kamera",       romaji: "kamera",       en: "camera",                       kana: "カメラ",         kanji: "" },
+
+  // Around the house
+  { id: "heya",         romaji: "heya",         en: "room",                         kana: "へや",           kanji: "部屋" },
+  { id: "isu",          romaji: "isu",          en: "chair",                        kana: "いす",           kanji: "" },
+  { id: "tsukue",       romaji: "tsukue",       en: "desk",                         kana: "つくえ",         kanji: "机" },
+  { id: "mado",         romaji: "mado",         en: "window",                       kana: "まど",           kanji: "窓" },
+  { id: "eakon",        romaji: "eakon",        en: "air conditioner",              kana: "エアコン",       kanji: "" },
+  { id: "denki",        romaji: "denki",        en: "electricity; light",           kana: "でんき",         kanji: "電気" },
+  { id: "shawaa",       romaji: "shawaa",       en: "shower",                       kana: "シャワー",       kanji: "" },
+  { id: "ofuro",        romaji: "ofuro",        en: "bath",                         kana: "おふろ",         kanji: "お風呂", alt: ["furo"] },
+  { id: "shashin",      romaji: "shashin",      en: "picture; photograph",          kana: "しゃしん",       kanji: "写真" },
+
+  // Getting around
+  { id: "jitensha",     romaji: "jitensha",     en: "bicycle",                      kana: "じてんしゃ",     kanji: "自転車" },
+  { id: "kuruma",       romaji: "kuruma",       en: "car",                          kana: "くるま",         kanji: "車" },
+  { id: "basu",         romaji: "basu",         en: "bus",                          kana: "バス",           kanji: "" },
+  { id: "densha",       romaji: "densha",       en: "train",                        kana: "でんしゃ",       kanji: "電車" },
+  { id: "nimotsu",      romaji: "nimotsu",      en: "baggage; luggage",             kana: "にもつ",         kanji: "荷物" },
+  { id: "ryokou",       romaji: "ryokou",       en: "travel; trip",                 kana: "りょこう",       kanji: "旅行" },
+  { id: "omiyage",      romaji: "omiyage",      en: "souvenir",                     kana: "おみやげ",       kanji: "お土産" },
+
+  // Names, money & more
+  { id: "namae",        romaji: "namae",        en: "name",                         kana: "なまえ",         kanji: "名前" },
+  { id: "bangou",       romaji: "bangou",       en: "number",                       kana: "ばんごう",       kanji: "番号" },
+  { id: "okane",        romaji: "okane",        en: "money",                        kana: "おかね",         kanji: "お金" },
+  { id: "nanika",       romaji: "nanika",       en: "something",                    kana: "なにか",         kanji: "何か" },
+  { id: "erusaizu",     romaji: "eru saizu",    en: "size L",                       kana: "Lサイズ",        kanji: "" },
+  { id: "hashi",        romaji: "hashi",        en: "chopsticks",                   kana: "はし",           kanji: "箸" },
+
+  // Meals
+  { id: "gohan",        romaji: "gohan",        en: "rice; meal",                   kana: "ごはん",         kanji: "ご飯" },
+  { id: "asagohan",     romaji: "asagohan",     en: "breakfast",                    kana: "あさごはん",     kanji: "朝ご飯" },
+  { id: "hirugohan",    romaji: "hirugohan",    en: "lunch",                        kana: "ひるごはん",     kanji: "昼ご飯" },
+  { id: "bangohan",     romaji: "bangohan",     en: "dinner",                       kana: "ばんごはん",     kanji: "晩ご飯" },
+  { id: "tabemono",     romaji: "tabemono",     en: "food",                         kana: "たべもの",       kanji: "食べ物" },
+  { id: "nomimono",     romaji: "nomimono",     en: "drink",                        kana: "のみもの",       kanji: "飲み物" },
+  { id: "menyuu",       romaji: "menyuu",       en: "menu",                         kana: "メニュー",       kanji: "" },
+
+  // Ingredients
+  { id: "sakana",       romaji: "sakana",       en: "fish",                         kana: "さかな",         kanji: "魚" },
+  { id: "niku",         romaji: "niku",         en: "meat",                         kana: "にく",           kanji: "肉" },
+  { id: "yasai",        romaji: "yasai",        en: "vegetable",                    kana: "やさい",         kanji: "野菜" },
+  { id: "kudamono",     romaji: "kudamono",     en: "fruit",                        kana: "くだもの",       kanji: "果物" },
+  { id: "tomato",       romaji: "tomato",       en: "tomato",                       kana: "トマト",         kanji: "" },
+  { id: "pan",          romaji: "pan",          en: "bread",                        kana: "パン",           kanji: "" },
+  { id: "tonkatsu",     romaji: "tonkatsu",     en: "pork cutlet",                  kana: "とんかつ",       kanji: "" },
+
+  // Drinks & treats
+  { id: "mizu",         romaji: "mizu",         en: "water",                        kana: "みず",           kanji: "水" },
+  { id: "ocha",         romaji: "ocha",         en: "green tea",                    kana: "おちゃ",         kanji: "お茶" },
+  { id: "koohii",       romaji: "koohii",       en: "coffee",                       kana: "コーヒー",       kanji: "" },
+  { id: "osake",        romaji: "osake",        en: "sake; alcoholic drink",        kana: "おさけ",         kanji: "お酒", alt: ["sake"] },
+  { id: "aisukuriimu",  romaji: "aisukuriimu",  en: "ice cream",                    kana: "アイスクリーム", kanji: "" },
+  { id: "hanbaagaa",    romaji: "hanbaagaa",    en: "hamburger",                    kana: "ハンバーガー",   kanji: "", alt: ["hambaagaa"] },
+
+  // Hobbies
+  { id: "eiga",         romaji: "eiga",         en: "movie",                        kana: "えいが",         kanji: "映画" },
+  { id: "ongaku",       romaji: "ongaku",       en: "music",                        kana: "おんがく",       kanji: "音楽" },
+  { id: "uta",          romaji: "uta",          en: "song",                         kana: "うた",           kanji: "歌" },
+  { id: "karaoke",      romaji: "karaoke",      en: "karaoke",                      kana: "カラオケ",       kanji: "" },
+  { id: "terebi",       romaji: "terebi",       en: "TV",                           kana: "テレビ",         kanji: "" },
+  { id: "geemu",        romaji: "geemu",        en: "game",                         kana: "ゲーム",         kanji: "" },
+  { id: "supootsu",     romaji: "supootsu",     en: "sports",                       kana: "スポーツ",       kanji: "" },
+  { id: "tenisu",       romaji: "tenisu",       en: "tennis",                       kana: "テニス",         kanji: "" },
+
+  // Going out
+  { id: "deeto",        romaji: "deeto",        en: "date (romantic)",              kana: "デート",         kanji: "" },
+  { id: "kaimono",      romaji: "kaimono",      en: "shopping",                     kana: "かいもの",       kanji: "買い物" },
+  { id: "paatii",       romaji: "paatii",       en: "party",                        kana: "パーティー",     kanji: "" },
+  { id: "baabekyuu",    romaji: "baabekyuu",    en: "barbecue",                     kana: "バーベキュー",   kanji: "" },
+  { id: "umi",          romaji: "umi",          en: "sea",                          kana: "うみ",           kanji: "海" },
+  { id: "saafin",       romaji: "saafin",       en: "surfing",                      kana: "サーフィン",     kanji: "" },
+  { id: "saakuru",      romaji: "saakuru",      en: "club activity",                kana: "サークル",       kanji: "" },
+  { id: "hoomusutei",   romaji: "hoomusutei",   en: "homestay",                     kana: "ホームステイ",   kanji: "" },
+
+  // Weather & seasons
+  { id: "tenki",        romaji: "tenki",        en: "weather",                      kana: "てんき",         kanji: "天気" },
+  { id: "tenkiyohou",   romaji: "tenki yohou",  en: "weather forecast",             kana: "てんきよほう",   kanji: "天気予報" },
+  { id: "hare",         romaji: "hare",         en: "sunny weather",                kana: "はれ",           kanji: "晴れ" },
+  { id: "ame",          romaji: "ame",          en: "rain",                         kana: "あめ",           kanji: "雨" },
+  { id: "kumori",       romaji: "kumori",       en: "cloudy weather",               kana: "くもり",         kanji: "曇り" },
+  { id: "yuki",         romaji: "yuki",         en: "snow",                         kana: "ゆき",           kanji: "雪" },
+  { id: "kion",         romaji: "kion",         en: "temperature (weather)",        kana: "きおん",         kanji: "気温", note: "air temperature only – not used for things" },
+  { id: "natsu",        romaji: "natsu",        en: "summer",                       kana: "なつ",           kanji: "夏" },
+  { id: "fuyu",         romaji: "fuyu",         en: "winter",                       kana: "ふゆ",           kanji: "冬" },
+
+  // Body, animals & nature
+  { id: "kami",         romaji: "kami",         en: "hair",                         kana: "かみ",           kanji: "髪" },
+  { id: "me",           romaji: "me",           en: "eye",                          kana: "め",             kanji: "目" },
+  { id: "kuchi",        romaji: "kuchi",        en: "mouth",                        kana: "くち",           kanji: "口" },
+  { id: "inu",          romaji: "inu",          en: "dog",                          kana: "いぬ",           kanji: "犬" },
+  { id: "neko",         romaji: "neko",         en: "cat",                          kana: "ねこ",           kanji: "猫" },
+  { id: "hana",         romaji: "hana",         en: "flower",                       kana: "はな",           kanji: "花" },
+];
+
+// Sets: lists of noun ids, shown under a group heading.
+const SETS = {
+  1:  { group: "People",          title: "School & students",          ids: ["daigaku", "koukou", "gakusei", "daigakusei", "ryuugakusei", "sensei", "ichinensei", "koukousei", "daigakuinsei"] },
+  2:  { group: "People",          title: "People",                     ids: ["tomodachi", "nihonjin", "hito", "kodomo", "otokonohito", "onnanohito", "ojiisan", "obaasan"] },
+  3:  { group: "People",          title: "Family (someone else's)",    ids: ["okaasan", "otousan", "oneesan", "oniisan", "kazoku", "kyoudai"] },
+  4:  { group: "People",          title: "Family (my own)",            ids: ["chichi", "haha", "ani", "ane", "imouto", "otouto"] },
+  5:  { group: "People",          title: "Work & occupations",         ids: ["isha", "kaishain", "kangoshi", "shufu", "bengoshi", "kaisha", "shigoto", "arubaito"] },
+  6:  { group: "Time",            title: "Telling the time",           ids: ["ima", "gozen", "gogo", "ichiji", "han", "nijihan", "ichijikan"] },
+  7:  { group: "Time",            title: "Times of day",               ids: ["asa", "kesa", "yoru", "konban", "mainichi", "maiban", "toki"] },
+  8:  { group: "Time",            title: "Days",                       ids: ["kinou", "kyou", "ashita", "asatte", "shuumatsu", "tanjoubi", "yasumi"] },
+  9:  { group: "Time",            title: "Days of the week",           ids: ["getsuyoubi", "kayoubi", "suiyoubi", "mokuyoubi", "kinyoubi", "doyoubi", "nichiyoubi"] },
+  10: { group: "Time",            title: "Weeks, months & years",      ids: ["senshuu", "konshuu", "raishuu", "maishuu", "kongetsu", "raigetsu", "rainen"] },
+  11: { group: "Places",          title: "Countries 1",                ids: ["nihon", "amerika", "igirisu", "oosutoraria", "kankoku", "kanada"] },
+  12: { group: "Places",          title: "Countries 2",                ids: ["chuugoku", "indo", "ejiputo", "firipin", "supein", "kuni"] },
+  13: { group: "Places",          title: "Home & school",              ids: ["ie", "uchi", "gakkou", "toire", "shokudou", "tokoro"] },
+  14: { group: "Places",          title: "Out and about",              ids: ["kafe", "otera", "kouen", "basutei", "machi", "resutoran"] },
+  15: { group: "Places",          title: "Shops & services",           ids: ["ginkou", "konbini", "yuubinkyoku", "toshokan", "byouin", "hoteru", "honya", "suupaa", "depaato"] },
+  16: { group: "Study",           title: "Majors 1",                   ids: ["ajiakenkyuu", "keizai", "kougaku", "kokusaikankei", "konpyuutaa", "seiji"] },
+  17: { group: "Study",           title: "Majors 2",                   ids: ["seibutsugaku", "bijinesu", "bungaku", "rekishi", "eigo", "nihongo"] },
+  18: { group: "Study",           title: "Class & homework",           ids: ["kurasu", "shukudai", "tesuto", "kanji", "kyoukasho", "peeji", "repooto", "tsugi"] },
+  19: { group: "Things",          title: "Things you carry & wear",    ids: ["kasa", "kaban", "kutsu", "saifu", "jiinzu", "tiishatsu", "boushi", "megane", "tokei"] },
+  20: { group: "Things",          title: "Reading & gadgets",          ids: ["hon", "nooto", "pen", "shinbun", "zasshi", "sumaho", "denwa", "pasokon", "kamera"] },
+  21: { group: "Things",          title: "Around the house",           ids: ["heya", "isu", "tsukue", "mado", "eakon", "denki", "shawaa", "ofuro", "shashin"] },
+  22: { group: "Things",          title: "Getting around",             ids: ["jitensha", "kuruma", "basu", "densha", "nimotsu", "ryokou", "omiyage"] },
+  23: { group: "Things",          title: "Names, money & more",        ids: ["namae", "bangou", "okane", "nanika", "erusaizu", "hashi"] },
+  24: { group: "Food & drink",    title: "Meals",                      ids: ["gohan", "asagohan", "hirugohan", "bangohan", "tabemono", "nomimono", "menyuu"] },
+  25: { group: "Food & drink",    title: "Ingredients",                ids: ["sakana", "niku", "yasai", "kudamono", "tomato", "pan", "tonkatsu"] },
+  26: { group: "Food & drink",    title: "Drinks & treats",            ids: ["mizu", "ocha", "koohii", "osake", "aisukuriimu", "hanbaagaa"] },
+  27: { group: "Free time",       title: "Hobbies",                    ids: ["eiga", "ongaku", "uta", "karaoke", "terebi", "geemu", "supootsu", "tenisu"] },
+  28: { group: "Free time",       title: "Going out",                  ids: ["deeto", "kaimono", "paatii", "baabekyuu", "umi", "saafin", "saakuru", "hoomusutei"] },
+  29: { group: "Nature & body",   title: "Weather & seasons",          ids: ["tenki", "tenkiyohou", "hare", "ame", "kumori", "yuki", "kion", "natsu", "fuyu"] },
+  30: { group: "Nature & body",   title: "Body, animals & flowers",    ids: ["kami", "me", "kuchi", "inu", "neko", "hana"] },
+};
+
+function accepted(noun) {
+  return [noun.romaji].concat(noun.alt || []);
+}
+
+// Lowercase, drop spaces/punctuation, accept macrons and treat the two common
+// long-vowel spellings as equal, so "Kōkō", "koukou" and "kookoo" all match,
+// as do "sensei"/"sensee" and "hon'ya"/"honya".
+function normalize(s) {
+  return s.toLowerCase()
+    .replace(/ā/g, "aa").replace(/ī/g, "ii").replace(/ū/g, "uu")
+    .replace(/ē/g, "ei").replace(/ō/g, "ou")
+    .replace(/[\s.,!?'’。！？()（）~〜-]/g, "")
+    .replace(/ou/g, "oo").replace(/ei/g, "ee");
+}
+
+// ---------------------------------------------------------------------------
+// STATE
+// ---------------------------------------------------------------------------
+const NOUN = Object.fromEntries(NOUNS.map(n => [n.id, n]));
+const STORAGE_KEY = "nounDrill.selectedItems";
+
+let selected = loadSaved();
+let expanded = new Set();
+let state = null;
+
+function loadSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (Array.isArray(saved)) {
+      const valid = saved.filter(id => !!NOUN[id]);
+      if (valid.length) return new Set(valid);
+    }
+  } catch (_) {}
+  return new Set(SETS[1].ids);
+}
+function saveSelection() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...selected])); } catch (_) {}
+}
+
+function chosenSets() {
+  return Object.keys(SETS).filter(n => SETS[n].ids.some(id => selected.has(id)));
+}
+function chosenItems() {
+  return Object.values(SETS).flatMap(s => s.ids).filter(id => selected.has(id));
+}
+function setsLabel(sets) {
+  if (sets.length > 4) return `${sets.length} sets`;
+  return (sets.length === 1 ? "Set " : "Sets ") + sets.join(" + ");
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// items: ids to drill; label: shown in the top bar
+function newSession(items, label) {
+  state = {
+    items, label,
+    queue: [],
+    round: 0,
+    current: null,
+    last: null,
+    awaitingNext: false,
+    correct: 0,
+    total: 0,
+    history: [],
+  };
+  nextRound();
+}
+
+function nextRound() {
+  const q = shuffle(state.items);
+  if (q.length > 1 && q[0] === state.last) [q[0], q[1]] = [q[1], q[0]];
+  state.queue = q;
+  state.round++;
+}
+
+function nextItem() {
+  if (state.queue.length === 0) nextRound();
+  state.current = state.queue.shift();
+  state.last = state.current;
+}
+
+// ---------------------------------------------------------------------------
+// UI
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+
+function show(screen) {
+  for (const s of ["pick", "drill", "summary"]) {
+    $("screen-" + s).classList.toggle("hidden", s !== screen);
+  }
+}
+
+function renderSetList() {
+  const wrap = $("set-list");
+  wrap.innerHTML = "";
+  let lastGroup = null;
+  for (const num of Object.keys(SETS)) {
+    const { group, title, ids } = SETS[num];
+    const ticked = ids.filter(id => selected.has(id)).length;
+
+    if (group !== lastGroup) {
+      const g = document.createElement("div");
+      g.className = "group-title";
+      g.textContent = group;
+      wrap.appendChild(g);
+      lastGroup = group;
+    }
+
+    const card = document.createElement("div");
+    card.className = "set-card" + (ticked ? " selected" : "");
+
+    const head = document.createElement("div");
+    head.className = "set-head";
+    const lbl = document.createElement("label");
+    const setCb = document.createElement("input");
+    setCb.type = "checkbox";
+    setCb.checked = ticked === ids.length;
+    setCb.indeterminate = ticked > 0 && ticked < ids.length;
+    setCb.onchange = () => {
+      ids.forEach(id => setCb.checked ? selected.add(id) : selected.delete(id));
+      onSelectionChange();
+    };
+    const name = document.createElement("strong");
+    name.textContent = "Set " + num;
+    const sub = document.createElement("small");
+    sub.textContent = title;
+    lbl.append(setCb, name, sub);
+
+    const tally = document.createElement("span");
+    tally.className = "tally";
+    tally.textContent = `${ticked} / ${ids.length}`;
+
+    const isOpen = expanded.has(num);
+    const toggle = document.createElement("button");
+    toggle.className = "toggle";
+    toggle.type = "button";
+    toggle.textContent = isOpen ? "Hide ▴" : "Words ▾";
+    toggle.onclick = () => {
+      isOpen ? expanded.delete(num) : expanded.add(num);
+      renderSetList();
+    };
+    head.append(lbl, tally, toggle);
+    card.appendChild(head);
+
+    // One checkbox per noun, labelled in English so the answer stays hidden
+    if (isOpen) {
+      const list = document.createElement("div");
+      list.className = "item-list";
+      for (const id of ids) {
+        const row = document.createElement("label");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = selected.has(id);
+        cb.onchange = () => {
+          cb.checked ? selected.add(id) : selected.delete(id);
+          onSelectionChange();
+        };
+        const text = document.createElement("span");
+        text.textContent = NOUN[id].en;
+        row.append(cb, text);
+        list.appendChild(row);
+      }
+      card.appendChild(list);
+    }
+
+    wrap.appendChild(card);
+  }
+  $("expand-btn").textContent =
+    expanded.size === Object.keys(SETS).length ? "Hide all words" : "Show all words";
+  updateCounts();
+}
+
+function onSelectionChange() {
+  saveSelection();
+  renderSetList();
+}
+
+function updateCounts() {
+  const sets = chosenSets();
+  const n = chosenItems().length;
+  const note = $("start-note");
+  note.textContent = n === 0
+    ? "Pick at least one noun."
+    : `${setsLabel(sets)} · ${n} noun${n === 1 ? "" : "s"}`;
+  note.classList.toggle("warn", n === 0);
+  $("start-btn").disabled = n === 0;
+}
+
+function startDrill() {
+  const items = chosenItems();
+  if (!items.length) return;
+  newSession(items, setsLabel(chosenSets()));
+  nextItem();
+  show("drill");
+  renderPrompt();
+}
+
+function renderPrompt() {
+  const noun = NOUN[state.current];
+  const pos = state.items.length - state.queue.length;
+  $("progress").textContent =
+    `${state.label} · Round ${state.round} · ${pos} / ${state.items.length}`;
+  $("score").textContent = `${state.correct} / ${state.total}`;
+  $("english").textContent = noun.en;
+
+  const input = $("answer");
+  input.value = "";
+  input.disabled = false;
+  input.focus();
+  $("feedback").className = "feedback hidden";
+  $("hint").textContent = "Press Enter to check.";
+  state.awaitingNext = false;
+}
+
+function checkAnswer() {
+  const input = $("answer");
+  const given = input.value.trim();
+  if (!given) return;
+
+  const noun = NOUN[state.current];
+  const g = normalize(given);
+  const ok = accepted(noun).some(a => normalize(a) === g);
+  const exp = noun.romaji;
+
+  // Accepted via an alternate (e.g. "uchi" for house): still show the main word
+  const viaAlt = ok && normalize(exp) !== g;
+
+  state.total++;
+  if (ok) state.correct++;
+  state.history.push({ id: noun.id, given, expected: exp, ok });
+
+  const fb = $("feedback");
+  fb.className = "feedback " + (ok ? "ok" : "bad");
+  fb.textContent = !ok ? `❌ Not quite. Correct answer: ${exp}`
+    : viaAlt ? `✅ Correct: ${given.toLowerCase()} (also: ${exp})`
+    : `✅ Correct: ${exp}`;
+  const jp = document.createElement("span");
+  jp.className = "jp";
+  jp.textContent = [noun.kana, noun.kanji].filter(Boolean).join("  ·  ")
+    + (noun.note ? `  ·  ${noun.note}` : "");
+  fb.appendChild(jp);
+
+  input.disabled = true;
+  $("score").textContent = `${state.correct} / ${state.total}`;
+  $("hint").textContent = state.queue.length === 0
+    ? "Round complete! Press Enter to start the next round."
+    : "Press Enter to continue.";
+  state.awaitingNext = true;
+}
+
+function advance() {
+  nextItem();
+  renderPrompt();
+}
+
+function endSession() {
+  show("summary");
+  const { correct, total, history } = state;
+  $("final-score").textContent = `${correct} / ${total}`;
+  const pct = total ? Math.round((correct / total) * 100) : 0;
+  $("final-detail").textContent = total
+    ? `${pct}% correct in ${state.label}.`
+    : `No answers yet in ${state.label}.`;
+
+  const missed = history.filter(h => !h.ok);
+  const missedIds = [...new Set(missed.map(m => m.id))];
+  const missedBtn = $("missed-btn");
+  missedBtn.classList.toggle("hidden", missedIds.length === 0);
+  missedBtn.onclick = () => {
+    newSession(missedIds, "Missed");
+    nextItem();
+    show("drill");
+    renderPrompt();
+  };
+
+  const wrap = $("missed-wrap");
+  wrap.innerHTML = "";
+  if (total && missed.length === 0) {
+    const p = document.createElement("p");
+    p.textContent = "No mistakes — perfect run! 🎉";
+    wrap.appendChild(p);
+    return;
+  }
+  if (missed.length === 0) return;
+
+  const h = document.createElement("h2");
+  h.textContent = "What you missed";
+  const table = document.createElement("table");
+  table.innerHTML =
+    "<thead><tr><th>English</th><th>You typed</th><th>Correct</th></tr></thead>";
+  const tbody = document.createElement("tbody");
+  for (const m of missed) {
+    const tr = document.createElement("tr");
+    const n = NOUN[m.id];
+    const correctText = m.expected + "  (" + [n.kana, n.kanji].filter(Boolean).join(" · ") + ")";
+    for (const [text, cls] of [[n.en, ""], [m.given, "wrong"], [correctText, "right"]]) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      if (cls) td.className = cls;
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  wrap.append(h, table);
+}
+
+// ---------------------------------------------------------------------------
+// EVENTS
+// ---------------------------------------------------------------------------
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if ($("screen-drill").classList.contains("hidden")) return;
+  e.preventDefault();
+  if (state.awaitingNext) advance();
+  else checkAnswer();
+});
+
+$("all-btn").onclick = () => { NOUNS.forEach(n => selected.add(n.id)); onSelectionChange(); };
+$("none-btn").onclick = () => { selected.clear(); onSelectionChange(); };
+$("expand-btn").onclick = () => {
+  const all = Object.keys(SETS);
+  expanded = expanded.size === all.length ? new Set() : new Set(all);
+  renderSetList();
+};
+$("end-btn").onclick = endSession;
+$("again-btn").onclick = startDrill;
+$("pick-btn").onclick = () => { show("pick"); renderSetList(); };
+$("start-btn").onclick = startDrill;
+
+renderSetList();
+show("pick");
+</script>
+</body>
+</html>
