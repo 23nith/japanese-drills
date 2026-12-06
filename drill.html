@@ -61,20 +61,21 @@
   /* Setup: set picker */
   .sets { display: grid; gap: 12px; }
   .set-card {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
     border: 1px solid var(--line);
     border-radius: 10px;
-    padding: 14px 16px;
-    cursor: pointer;
+    padding: 12px 16px;
     transition: border-color .15s, background .15s;
   }
-  .set-card:hover { border-color: var(--accent); }
   .set-card.selected { border-color: var(--accent); background: #fdf8f6; }
-  .set-card input { margin-top: 3px; }
-  .set-card strong { display: block; margin-bottom: 4px; }
-  .set-card span { color: var(--muted); font-size: 13px; }
+  .set-head { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .set-head span { margin-left: auto; color: var(--muted); font-size: 13px; }
+  .form-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 4px 16px;
+    margin: 8px 0 0 26px;
+  }
+  .form-list label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; font-size: 14px; }
   .start-row { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
   button.primary:disabled { opacity: .45; cursor: not-allowed; }
 
@@ -377,10 +378,15 @@ function normalize(s) {
 const VERBS = Object.fromEntries(VERB_LIST.map(v => [v.dict, v]));
 const CONJ  = Object.fromEntries(VERB_LIST.map(v => [v.dict, conjugate(v)]));
 const STORAGE_KEY = "drill.selectedVerbs";
-const SETS_STORAGE_KEY = "drill.selectedSets";
+const SETS_STORAGE_KEY = "drill.selectedSets";    // older saves: whole sets
+const FORMS_STORAGE_KEY = "drill.selectedForms";
 
 let selectedVerbs = loadSaved(STORAGE_KEY, d => !!VERBS[d], DEFAULT_VERBS);
-let selectedSets  = loadSaved(SETS_STORAGE_KEY, n => !!SETS[n], ["1"]);
+// Individual forms the user ticked. If only an older whole-set save exists,
+// start from all forms of those sets.
+const oldSets = loadSaved(SETS_STORAGE_KEY, n => !!SETS[n], ["1"]);
+let selectedForms = loadSaved(FORMS_STORAGE_KEY, k => !!FORM_LABELS[k],
+  [...oldSets].flatMap(n => SETS[n]));
 let state = null;
 
 function loadSaved(key, isValid, fallback) {
@@ -396,13 +402,17 @@ function loadSaved(key, isValid, fallback) {
 function saveSelection() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...selectedVerbs]));
-    localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify([...selectedSets]));
+    localStorage.setItem(FORMS_STORAGE_KEY, JSON.stringify([...selectedForms]));
   } catch (_) {}
 }
 
-// Sets in numeric order, e.g. ["1", "3"]
+// Sets that have at least one ticked form, in numeric order, e.g. ["1", "3"]
 function chosenSets() {
-  return Object.keys(SETS).filter(n => selectedSets.has(n));
+  return Object.keys(SETS).filter(n => SETS[n].some(k => selectedForms.has(k)));
+}
+// Ticked forms in set order
+function chosenForms() {
+  return Object.values(SETS).flat().filter(k => selectedForms.has(k));
 }
 function setsLabel(sets) {
   return (sets.length === 1 ? "Set " : "Sets ") + sets.join(" + ");
@@ -412,7 +422,7 @@ function newSession() {
   const sets = chosenSets();
   state = {
     sets,
-    forms: sets.flatMap(n => SETS[n]),
+    forms: chosenForms(),
     verbs: VERB_LIST.map(v => v.dict).filter(d => selectedVerbs.has(d)),
     queue: [],
     lastForm: null,
@@ -537,10 +547,10 @@ function updateCounts() {
   const sets = chosenSets();
   const note = $("start-note");
   if (sets.length === 0) {
-    note.textContent = "Pick at least one set.";
+    note.textContent = "Pick at least one form.";
   } else {
-    const forms = sets.reduce((sum, s) => sum + SETS[s].length, 0);
-    note.textContent = `${setsLabel(sets)} · ${forms} forms`;
+    const forms = chosenForms().length;
+    note.textContent = `${setsLabel(sets)} · ${forms} form${forms === 1 ? "" : "s"}`;
   }
   note.classList.toggle("warn", sets.length === 0);
   $("start-btn").disabled = n === 0 || sets.length === 0;
@@ -550,29 +560,55 @@ function renderSetList() {
   const wrap = $("set-list");
   wrap.innerHTML = "";
   for (const num of Object.keys(SETS)) {
-    const card = document.createElement("label");
-    card.className = "set-card" + (selectedSets.has(num) ? " selected" : "");
-    const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.checked = selectedSets.has(num);
-    cb.onchange = () => {
-      cb.checked ? selectedSets.add(num) : selectedSets.delete(num);
+    const forms = SETS[num];
+    const ticked = forms.filter(k => selectedForms.has(k)).length;
+
+    const card = document.createElement("div");
+    card.className = "set-card" + (ticked ? " selected" : "");
+
+    // Set header: ticks / unticks every form in the set
+    const head = document.createElement("label");
+    head.className = "set-head";
+    const setCb = document.createElement("input");
+    setCb.type = "checkbox";
+    setCb.checked = ticked === forms.length;
+    setCb.indeterminate = ticked > 0 && ticked < forms.length;
+    setCb.onchange = () => {
+      forms.forEach(k => setCb.checked ? selectedForms.add(k) : selectedForms.delete(k));
       onSelectionChange();
     };
-    const text = document.createElement("div");
     const title = document.createElement("strong");
     title.textContent = "Set " + num;
-    const forms = document.createElement("span");
-    forms.textContent = SETS[num].map(k => FORM_LABELS[k]).join(" · ");
-    text.append(title, forms);
-    card.append(cb, text);
+    const count = document.createElement("span");
+    count.textContent = `${ticked} / ${forms.length}`;
+    head.append(setCb, title, count);
+
+    // One checkbox per form
+    const list = document.createElement("div");
+    list.className = "form-list";
+    for (const k of forms) {
+      const row = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = selectedForms.has(k);
+      cb.onchange = () => {
+        cb.checked ? selectedForms.add(k) : selectedForms.delete(k);
+        onSelectionChange();
+      };
+      const name = document.createElement("span");
+      name.textContent = FORM_LABELS[k];
+      row.append(cb, name);
+      list.appendChild(row);
+    }
+
+    card.append(head, list);
     wrap.appendChild(card);
   }
   updateCounts();
 }
 
 function startDrill() {
-  if (selectedVerbs.size === 0 || selectedSets.size === 0) return;
+  if (selectedVerbs.size === 0 || selectedForms.size === 0) return;
   newSession();
   nextForm();
   show("drill");
