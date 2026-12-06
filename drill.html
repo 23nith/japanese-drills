@@ -447,13 +447,14 @@ function nextForm() {
   state.formKey = state.queue.shift();
   state.lastForm = state.formKey;
 
-  // Verbs in random order; each verb asks casual then polite (skip missing polite)
-  state.prompts = [];
-  for (const verb of shuffle(state.verbs)) {
+  // Every verb × casual/polite for this form (skip missing polite), fully shuffled
+  const prompts = [];
+  for (const verb of state.verbs) {
     const { casual, polite } = CONJ[verb][state.formKey];
-    state.prompts.push({ verb, register: "casual", answers: casual });
-    if (polite) state.prompts.push({ verb, register: "polite", answers: polite });
+    prompts.push({ verb, register: "casual", answers: casual });
+    if (polite) prompts.push({ verb, register: "polite", answers: polite });
   }
+  state.prompts = shuffle(prompts);
   state.promptIdx = 0;
 }
 
