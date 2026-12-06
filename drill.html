@@ -35,15 +35,30 @@
     border-radius: 14px;
     padding: 32px;
     width: 100%;
-    max-width: 560px;
+    max-width: 620px;
     box-shadow: 0 2px 12px rgba(0,0,0,0.04);
   }
   h1 { font-size: 22px; margin: 0 0 6px; }
   h2 { font-size: 18px; margin: 0 0 12px; }
+  h3 { font-size: 14px; margin: 0; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   p.sub { color: var(--muted); margin: 0 0 24px; }
   .hidden { display: none !important; }
 
-  /* Set picker */
+  /* Setup: verb picker */
+  .step { font-size: 13px; font-weight: 600; color: var(--accent); margin: 0 0 10px; }
+  .verb-group { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .verb-group-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .link-btns button {
+    background: none; border: none; color: var(--accent); cursor: pointer;
+    font: inherit; font-size: 13px; padding: 0 0 0 10px;
+  }
+  .verb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 6px 12px; }
+  .verb-grid label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; font-size: 15px; }
+  .verb-grid label small { color: var(--muted); font-size: 12px; }
+  .verb-count { font-size: 13px; color: var(--muted); margin: 4px 0 24px; }
+  .verb-count.warn { color: var(--bad); }
+
+  /* Setup: set picker */
   .sets { display: grid; gap: 12px; }
   .set-btn {
     text-align: left;
@@ -56,7 +71,8 @@
     color: inherit;
     transition: border-color .15s, background .15s;
   }
-  .set-btn:hover { border-color: var(--accent); background: #fdf8f6; }
+  .set-btn:hover:not(:disabled) { border-color: var(--accent); background: #fdf8f6; }
+  .set-btn:disabled { opacity: .45; cursor: not-allowed; }
   .set-btn strong { display: block; margin-bottom: 4px; }
   .set-btn span { color: var(--muted); font-size: 13px; }
 
@@ -77,13 +93,9 @@
     margin-bottom: 4px;
   }
   .form-name { font-size: 24px; font-weight: 600; margin-bottom: 24px; }
-  .prompt {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
+  .prompt { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
   .verb { font-size: 30px; font-weight: 600; }
+  .verb-meta { color: var(--muted); font-size: 14px; }
   .tag {
     font-size: 12px;
     font-weight: 600;
@@ -105,22 +117,12 @@
   }
   input[type=text]:focus { border-color: var(--accent); }
   input[type=text]:disabled { background: #fafafa; }
-  .feedback {
-    margin-top: 12px;
-    padding: 12px 14px;
-    border-radius: 10px;
-    font-size: 15px;
-  }
+  .feedback { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 15px; }
   .feedback.ok { background: var(--ok-bg); color: var(--ok); }
   .feedback.bad { background: var(--bad-bg); color: var(--bad); }
   .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
   .actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
-  button.primary, button.secondary {
-    font: inherit;
-    padding: 10px 18px;
-    border-radius: 10px;
-    cursor: pointer;
-  }
+  button.primary, button.secondary { font: inherit; padding: 10px 18px; border-radius: 10px; cursor: pointer; }
   button.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
   button.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
   button.secondary:hover { border-color: var(--ink); }
@@ -137,10 +139,16 @@
 <body>
 <div class="card">
 
-  <!-- Screen 1: pick a set -->
+  <!-- Screen 1: setup (pick verbs, then a set) -->
   <section id="screen-pick">
     <h1>Japanese Verb Form Drill</h1>
-    <p class="sub">Pick a set. Forms come up in shuffled order; type each answer in romaji.</p>
+    <p class="sub">Choose your verbs, then pick a set. Type each answer in romaji.</p>
+
+    <p class="step">1 · Choose verbs</p>
+    <div id="verb-groups"></div>
+    <div class="verb-count" id="verb-count"></div>
+
+    <p class="step">2 · Pick a set to start</p>
     <div class="sets" id="set-list"></div>
   </section>
 
@@ -155,6 +163,7 @@
 
     <div class="prompt">
       <span class="verb" id="verb"></span>
+      <span class="verb-meta" id="verb-meta"></span>
       <span class="tag" id="register"></span>
     </div>
     <input type="text" id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type the form in romaji…">
@@ -174,86 +183,46 @@
     <div id="missed-wrap"></div>
     <div class="actions">
       <button class="primary" id="again-btn">Drill this set again</button>
-      <button class="secondary" id="pick-btn">Pick another set</button>
+      <button class="secondary" id="pick-btn">Change verbs / set</button>
     </div>
   </section>
 
 </div>
 
 <script>
-// ---------------------------------------------------------------------------
-// DATA
-// To add a verb later: add one more entry to VERBS with the same form keys.
-// Each form is [casual, polite]; use null where a form has no polite version.
-// ---------------------------------------------------------------------------
-const VERBS = {
-  taberu: {
-    te:          ["tabete",         null],
-    request:     ["tabete",         "tabete kudasai"],
-    negative:    ["tabenai",        "tabemasen"],
-    negRequest:  ["tabenaide",      "tabenaide kudasai"],
-    teiru:       ["tabete iru",     "tabete imasu"],
-    tara:        ["tabetara",       "tabemashitara"],
-    volitional:  ["tabeyou",        "tabemashou"],
-    ba:          ["tabereba",       null],
-    tai:         ["tabetai",        "tabetai desu"],
-    potential:   ["taberareru",     "taberaremasu"],
-    temoii:      ["tabete mo ii",   "tabete mo ii desu"],
-    obligation:  ["tabenakya",      "tabenakereba narimasen"],
-    temiru:      ["tabete miru",    "tabete mimasu"],
-    teshimau:    ["tabechau",       "tabete shimaimasu"],
-    nagara:      ["tabenagara",     null],
-    tari:        ["tabetari suru",  "tabetari shimasu"],
-    passive:     ["taberareru",     "taberaremasu"],
-    causative:   ["tabesaseru",     "tabesasemasu"],
-    causPassive: ["tabesaserareru", "tabesaseraremasu"],
-    command:     ["tabero",         "tabenasai"],
-  },
-  nomu: {
-    te:          ["nonde",          null],
-    request:     ["nonde",          "nonde kudasai"],
-    negative:    ["nomanai",        "nomimasen"],
-    negRequest:  ["nomanaide",      "nomanaide kudasai"],
-    teiru:       ["nonde iru",      "nonde imasu"],
-    tara:        ["nondara",        "nomimashitara"],
-    volitional:  ["nomou",          "nomimashou"],
-    ba:          ["nomeba",         null],
-    tai:         ["nomitai",        "nomitai desu"],
-    potential:   ["nomeru",         "nomemasu"],
-    temoii:      ["nonde mo ii",    "nonde mo ii desu"],
-    obligation:  ["nomanakya",      "nomanakereba narimasen"],
-    temiru:      ["nonde miru",     "nonde mimasu"],
-    teshimau:    ["nonjau",         "nonde shimaimasu"],
-    nagara:      ["nominagara",     null],
-    tari:        ["nondari suru",   "nondari shimasu"],
-    passive:     ["nomareru",       "nomaremasu"],
-    causative:   ["nomaseru",       "nomasemasu"],
-    causPassive: ["nomaserareru",   "nomaseraremasu"],
-    command:     ["nome",           "nominasai"],
-  },
-  kaku: {
-    te:          ["kaite",          null],
-    request:     ["kaite",          "kaite kudasai"],
-    negative:    ["kakanai",        "kakimasen"],
-    negRequest:  ["kakanaide",      "kakanaide kudasai"],
-    teiru:       ["kaite iru",      "kaite imasu"],
-    tara:        ["kaitara",        "kakimashitara"],
-    volitional:  ["kakou",          "kakimashou"],
-    ba:          ["kakeba",         null],
-    tai:         ["kakitai",        "kakitai desu"],
-    potential:   ["kakeru",         "kakemasu"],
-    temoii:      ["kaite mo ii",    "kaite mo ii desu"],
-    obligation:  ["kakanakya",      "kakanakereba narimasen"],
-    temiru:      ["kaite miru",     "kaite mimasu"],
-    teshimau:    ["kaichau",        "kaite shimaimasu"],
-    nagara:      ["kakinagara",     null],
-    tari:        ["kaitari suru",   "kaitari shimasu"],
-    passive:     ["kakareru",       "kakaremasu"],
-    causative:   ["kakaseru",       "kakasemasu"],
-    causPassive: ["kakaserareru",   "kakaseraremasu"],
-    command:     ["kake",           "kakinasai"],
-  },
-};
+// ===== ENGINE START =========================================================
+// VERB LIST
+// To add a verb: one line with its dictionary form (romaji), type and meaning.
+// Optional overrides for irregular spots: te (te-form), e.g. iku → "itte".
+// ============================================================================
+const VERB_LIST = [
+  // Ichidan (る-verbs)
+  { dict: "taberu",  type: "ichidan", meaning: "to eat" },
+  { dict: "miru",    type: "ichidan", meaning: "to see / watch" },
+  { dict: "neru",    type: "ichidan", meaning: "to sleep" },
+  { dict: "okiru",   type: "ichidan", meaning: "to wake up" },
+  { dict: "oshieru", type: "ichidan", meaning: "to teach" },
+  { dict: "deru",    type: "ichidan", meaning: "to go out / leave" },
+  { dict: "akeru",   type: "ichidan", meaning: "to open" },
+  { dict: "wasureru",type: "ichidan", meaning: "to forget" },
+
+  // Godan (う-verbs)
+  { dict: "nomu",    type: "godan", meaning: "to drink" },
+  { dict: "kaku",    type: "godan", meaning: "to write" },
+  { dict: "iku",     type: "godan", meaning: "to go", te: "itte" },
+  { dict: "hanasu",  type: "godan", meaning: "to speak" },
+  { dict: "matsu",   type: "godan", meaning: "to wait" },
+  { dict: "kau",     type: "godan", meaning: "to buy" },
+  { dict: "yomu",    type: "godan", meaning: "to read" },
+  { dict: "asobu",   type: "godan", meaning: "to play" },
+  { dict: "oyogu",   type: "godan", meaning: "to swim" },
+  { dict: "shinu",   type: "godan", meaning: "to die" },
+  { dict: "kaeru",   type: "godan", meaning: "to return home" },
+  { dict: "toru",    type: "godan", meaning: "to take" },
+];
+
+// The verbs ticked the first time the page is opened.
+const DEFAULT_VERBS = ["taberu", "nomu", "kaku"];
 
 const FORM_LABELS = {
   te:          "Te-form (connective)",
@@ -285,23 +254,149 @@ const SETS = {
   4: ["tari", "passive", "causative", "causPassive", "command"],
 };
 
+// ----------------------------------------------------------------------------
+// CONJUGATION ENGINE
+// Every verb is reduced to a few building blocks, then all 20 forms are
+// assembled from those blocks the same way for ichidan and godan.
+//   A = negative stem (nom-a)     I = masu stem (nom-i)
+//   E = e-stem (nom-e)            O = volitional stem (nom-o)
+//   TE = te-form (nonde)          TA = past (nonda)
+// ----------------------------------------------------------------------------
+const GODAN_ROWS = {
+  //       A       I       E      O      te-form ending
+  u:   ["wa",  "i",   "e",  "o",  "tte"],
+  ku:  ["ka",  "ki",  "ke", "ko", "ite"],
+  gu:  ["ga",  "gi",  "ge", "go", "ide"],
+  su:  ["sa",  "shi", "se", "so", "shite"],
+  tsu: ["ta",  "chi", "te", "to", "tte"],
+  nu:  ["na",  "ni",  "ne", "no", "nde"],
+  bu:  ["ba",  "bi",  "be", "bo", "nde"],
+  mu:  ["ma",  "mi",  "me", "mo", "nde"],
+  ru:  ["ra",  "ri",  "re", "ro", "tte"],
+};
+
+function godanEnding(dict) {
+  if (dict.endsWith("tsu")) return "tsu";
+  const two = dict.slice(-2);
+  if (GODAN_ROWS[two]) return two;
+  return "u";
+}
+
+function teToTa(te) { return te.replace(/te$/, "ta").replace(/de$/, "da"); }
+function teToChau(te) { return te.replace(/te$/, "chau").replace(/de$/, "jau"); }
+
+// Returns { formKey: { casual: [answers…], polite: [answers…] | null } }
+// The first answer in each list is the one shown as "correct";
+// any others are also accepted.
+function conjugate(verb) {
+  let A, I, E, O, TE, potential, passive, causative, causPassiveAlt, command;
+
+  if (verb.type === "ichidan") {
+    const s = verb.dict.slice(0, -2);           // tabe-ru → tabe
+    A = I = s;
+    O = s + "yo";
+    TE = s + "te";
+    potential = s + "rare";                       // taberare-ru
+    passive   = s + "rare";
+    causative = s + "sase";
+    causPassiveAlt = null;
+    command   = s + "ro";
+    E = s + "re";                                 // tabere-ba
+  } else {
+    const end = godanEnding(verb.dict);
+    const root = verb.dict.slice(0, -end.length);
+    const [a, i, e, o, te] = GODAN_ROWS[end];
+    A = root + a; I = root + i; E = root + e; O = root + o;
+    TE = verb.te || root + te;
+    potential = E;                                // nome-ru
+    passive   = A + "re";                         // nomare-ru
+    causative = A + "se";                         // nomase-ru
+    // Short causative-passive (nomasareru) — not used for -su verbs
+    causPassiveAlt = end === "su" ? null : A + "sare";
+    command   = E;                                // nome
+  }
+
+  const TA = teToTa(TE);
+  const f = (casual, polite) => ({
+    casual: [].concat(casual),
+    polite: polite == null ? null : [].concat(polite),
+  });
+
+  return {
+    te:          f(TE, null),
+    request:     f(TE, TE + " kudasai"),
+    negative:    f(A + "nai", I + "masen"),
+    negRequest:  f(A + "naide", A + "naide kudasai"),
+    teiru:       f(TE + " iru", TE + " imasu"),
+    tara:        f(TA + "ra", I + "mashitara"),
+    volitional:  f(O + "u", I + "mashou"),
+    ba:          f(E + "ba", null),
+    tai:         f(I + "tai", I + "tai desu"),
+    potential:   f(potential + "ru", potential + "masu"),
+    temoii:      f(TE + " mo ii", TE + " mo ii desu"),
+    obligation:  f(A + "nakya", A + "nakereba narimasen"),
+    temiru:      f(TE + " miru", TE + " mimasu"),
+    teshimau:    f(teToChau(TE), TE + " shimaimasu"),
+    nagara:      f(I + "nagara", null),
+    tari:        f(TA + "ri suru", TA + "ri shimasu"),
+    passive:     f(passive + "ru", passive + "masu"),
+    causative:   f(causative + "ru", causative + "masu"),
+    causPassive: f(
+      [causative + "rareru"].concat(causPassiveAlt ? [causPassiveAlt + "ru"] : []),
+      [causative + "raremasu"].concat(causPassiveAlt ? [causPassiveAlt + "masu"] : [])
+    ),
+    command:     f(command, I + "nasai"),
+  };
+}
+
+// Lowercase, drop spaces/punctuation, accept macrons and cch/tch spellings,
+// so "Tabete  Iru." == "tabeteiru" and "tabeyō" == "tabeyou".
+function normalize(s) {
+  return s.toLowerCase()
+    .replace(/ā/g, "aa").replace(/ī/g, "ii").replace(/ū/g, "uu")
+    .replace(/ē/g, "ee").replace(/ō/g, "ou")
+    .replace(/cch/g, "tch")
+    .replace(/[\s.!?'’。！？-]/g, "");
+}
+// ===== ENGINE END ===========================================================
+
 // ---------------------------------------------------------------------------
 // STATE
 // ---------------------------------------------------------------------------
+const VERBS = Object.fromEntries(VERB_LIST.map(v => [v.dict, v]));
+const CONJ  = Object.fromEntries(VERB_LIST.map(v => [v.dict, conjugate(v)]));
+const STORAGE_KEY = "drill.selectedVerbs";
+
+let selectedVerbs = loadSelection();
 let state = null;
+
+function loadSelection() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (Array.isArray(saved)) {
+      const valid = saved.filter(d => VERBS[d]);
+      if (valid.length) return new Set(valid);
+    }
+  } catch (_) {}
+  return new Set(DEFAULT_VERBS);
+}
+function saveSelection() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...selectedVerbs])); } catch (_) {}
+}
 
 function newSession(setNum) {
   state = {
     setNum,
-    queue: [],          // shuffled form keys still to come
-    lastForm: null,     // to avoid repeating across reshuffles
+    verbs: VERB_LIST.map(v => v.dict).filter(d => selectedVerbs.has(d)),
+    queue: [],
+    lastForm: null,
     formKey: null,
-    prompts: [],        // [{verb, register, expected}]
+    prompts: [],
     promptIdx: 0,
     awaitingNext: false,
     correct: 0,
     total: 0,
-    history: [],        // [{formKey, verb, register, given, expected, ok}]
+    history: [],
   };
 }
 
@@ -317,28 +412,21 @@ function shuffle(arr) {
   return a;
 }
 
-// Lowercase, drop spaces and trailing punctuation so "Tabete  Iru." == "tabeteiru"
-function normalize(s) {
-  return s.toLowerCase().replace(/[\s.!?。！？]/g, "");
-}
-
 function nextForm() {
   if (state.queue.length === 0) {
-    let q = shuffle(SETS[state.setNum]);
-    if (q.length > 1 && q[0] === state.lastForm) {
-      [q[0], q[1]] = [q[1], q[0]];
-    }
+    const q = shuffle(SETS[state.setNum]);
+    if (q.length > 1 && q[0] === state.lastForm) [q[0], q[1]] = [q[1], q[0]];
     state.queue = q;
   }
   state.formKey = state.queue.shift();
   state.lastForm = state.formKey;
 
-  // Build prompts: each verb, casual then polite (skip missing polite forms)
+  // Verbs in random order; each verb asks casual then polite (skip missing polite)
   state.prompts = [];
-  for (const verb of Object.keys(VERBS)) {
-    const [casual, polite] = VERBS[verb][state.formKey];
-    if (casual) state.prompts.push({ verb, register: "casual", expected: casual });
-    if (polite) state.prompts.push({ verb, register: "polite", expected: polite });
+  for (const verb of shuffle(state.verbs)) {
+    const { casual, polite } = CONJ[verb][state.formKey];
+    state.prompts.push({ verb, register: "casual", answers: casual });
+    if (polite) state.prompts.push({ verb, register: "polite", answers: polite });
   }
   state.promptIdx = 0;
 }
@@ -352,6 +440,72 @@ function show(screen) {
   for (const s of ["pick", "drill", "summary"]) {
     $("screen-" + s).classList.toggle("hidden", s !== screen);
   }
+}
+
+function renderVerbPicker() {
+  const wrap = $("verb-groups");
+  wrap.innerHTML = "";
+  const groups = [
+    ["ichidan", "Ichidan (る-verbs)"],
+    ["godan", "Godan (う-verbs)"],
+  ];
+  for (const [type, title] of groups) {
+    const verbs = VERB_LIST.filter(v => v.type === type);
+    const box = document.createElement("div");
+    box.className = "verb-group";
+
+    const head = document.createElement("div");
+    head.className = "verb-group-head";
+    const h = document.createElement("h3");
+    h.textContent = title;
+    const links = document.createElement("span");
+    links.className = "link-btns";
+    const all = document.createElement("button");
+    all.textContent = "All";
+    all.onclick = () => { verbs.forEach(v => selectedVerbs.add(v.dict)); onSelectionChange(); };
+    const none = document.createElement("button");
+    none.textContent = "None";
+    none.onclick = () => { verbs.forEach(v => selectedVerbs.delete(v.dict)); onSelectionChange(); };
+    links.append(all, none);
+    head.append(h, links);
+
+    const grid = document.createElement("div");
+    grid.className = "verb-grid";
+    for (const v of verbs) {
+      const label = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = selectedVerbs.has(v.dict);
+      cb.onchange = () => {
+        cb.checked ? selectedVerbs.add(v.dict) : selectedVerbs.delete(v.dict);
+        onSelectionChange();
+      };
+      const name = document.createElement("span");
+      name.textContent = v.dict;
+      const meaning = document.createElement("small");
+      meaning.textContent = v.meaning;
+      label.append(cb, name, meaning);
+      grid.appendChild(label);
+    }
+    box.append(head, grid);
+    wrap.appendChild(box);
+  }
+  updateVerbCount();
+}
+
+function onSelectionChange() {
+  saveSelection();
+  renderVerbPicker();
+}
+
+function updateVerbCount() {
+  const n = selectedVerbs.size;
+  const el = $("verb-count");
+  el.textContent = n === 0
+    ? "Pick at least one verb to start."
+    : `${n} verb${n === 1 ? "" : "s"} selected.`;
+  el.classList.toggle("warn", n === 0);
+  document.querySelectorAll(".set-btn").forEach(b => (b.disabled = n === 0));
 }
 
 function renderSetList() {
@@ -371,6 +525,7 @@ function renderSetList() {
 }
 
 function startSet(num) {
+  if (selectedVerbs.size === 0) return;
   newSession(num);
   nextForm();
   show("drill");
@@ -379,11 +534,13 @@ function startSet(num) {
 
 function renderPrompt() {
   const p = state.prompts[state.promptIdx];
+  const v = VERBS[p.verb];
   $("set-indicator").textContent =
     `Set ${state.setNum} · ${state.promptIdx + 1} / ${state.prompts.length}`;
   $("score").textContent = `${state.correct} / ${state.total}`;
   $("form-name").textContent = FORM_LABELS[state.formKey];
   $("verb").textContent = p.verb;
+  $("verb-meta").textContent = `${v.meaning} · ${v.type}`;
   const tag = $("register");
   tag.textContent = p.register;
   tag.className = "tag " + p.register;
@@ -403,35 +560,33 @@ function checkAnswer() {
   if (!given) return;
 
   const p = state.prompts[state.promptIdx];
-  const ok = normalize(given) === normalize(p.expected);
+  const ok = p.answers.some(a => normalize(a) === normalize(given));
+  const expected = p.answers[0];
+  const also = p.answers.slice(1);
 
   state.total++;
   if (ok) state.correct++;
   state.history.push({
     formKey: state.formKey, verb: p.verb, register: p.register,
-    given, expected: p.expected, ok,
+    given, expected, ok,
   });
 
   const fb = $("feedback");
   fb.className = "feedback " + (ok ? "ok" : "bad");
-  fb.textContent = ok
-    ? `✅ Correct: ${p.expected}`
-    : `❌ Not quite. Correct answer: ${p.expected}`;
+  let msg = ok ? `✅ Correct: ${expected}` : `❌ Not quite. Correct answer: ${expected}`;
+  if (also.length) msg += `  (also accepted: ${also.join(", ")})`;
+  fb.textContent = msg;
 
   input.disabled = true;
   $("score").textContent = `${state.correct} / ${state.total}`;
   const lastOfForm = state.promptIdx === state.prompts.length - 1;
-  $("hint").textContent = lastOfForm
-    ? "Press Enter for the next form."
-    : "Press Enter to continue.";
+  $("hint").textContent = lastOfForm ? "Press Enter for the next form." : "Press Enter to continue.";
   state.awaitingNext = true;
 }
 
 function advance() {
   state.promptIdx++;
-  if (state.promptIdx >= state.prompts.length) {
-    nextForm();
-  }
+  if (state.promptIdx >= state.prompts.length) nextForm();
   renderPrompt();
 }
 
@@ -441,7 +596,7 @@ function endSession() {
   $("final-score").textContent = `${correct} / ${total}`;
   const pct = total ? Math.round((correct / total) * 100) : 0;
   $("final-detail").textContent = total
-    ? `${pct}% correct in Set ${state.setNum}.`
+    ? `${pct}% correct in Set ${state.setNum} with ${state.verbs.length} verb${state.verbs.length === 1 ? "" : "s"}.`
     : `No answers yet in Set ${state.setNum}.`;
 
   const missed = history.filter(h => !h.ok);
@@ -494,9 +649,10 @@ document.addEventListener("keydown", e => {
 
 $("end-btn").onclick = endSession;
 $("again-btn").onclick = () => startSet(state.setNum);
-$("pick-btn").onclick = () => show("pick");
+$("pick-btn").onclick = () => { show("pick"); renderVerbPicker(); };
 
 renderSetList();
+renderVerbPicker();
 show("pick");
 </script>
 </body>
