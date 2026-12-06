@@ -138,7 +138,7 @@
 
     <p class="step">1 · Choose forms</p>
     <div id="groups-forms"></div>
-    <p class="count" style="margin:-4px 0 0">Te-form sentences join two descriptions (安くて、おいしい / 静かで、きれい). Tick them to practise the te-form.</p>
+    <p class="count" style="margin:-4px 0 0">Te-form uses: connecting (夏は暑くて、冬は寒い), reason (高くて、買いませんでした), and state, two descriptions of the same thing (安くて、おいしい). Tick the ones to practise.</p>
 
     <details class="section" id="sec-adjs">
       <summary><span class="step">2 · Choose adjectives</span> <span class="count" id="sum-adjs"></span></summary>
@@ -350,7 +350,7 @@ const ITEMS = SENTENCES.map((s, i) => {
     },
   };
   for (const a of item.adjs) if (!ADJ_TYPE[a]) console.warn(`Sentence ${i}: unknown adjective "${a}"`);
-  if (!FORMS[s.f]) console.warn(`Sentence ${i}: unknown form "${s.f}"`);
+  if (!FORMS[s.f] || !RULES[item.type][TE_USES[s.f] ? "te" : s.f]) console.warn(`Sentence ${i}: unknown form "${s.f}"`);
   return item;
 });
 
@@ -359,8 +359,9 @@ const ALL_ADJS = Object.values(ADJS).flatMap(g => Object.keys(g.items));
 
 // Saved as the keys switched OFF, so anything added later starts selected.
 // The te-form starts switched off: it's the optional extra.
-const KEYS = { forms: "adjDrill.offForms", adjs: "adjDrill.offAdjs" };
-const DEFAULT_OFF = { forms: ["te"], adjs: [] };
+const KEYS = { forms: "adjDrill.offForms2", adjs: "adjDrill.offAdjs" };
+const TE_FORMS = ALL_FORMS.filter(k => !BASIC_FORMS.includes(k));
+const DEFAULT_OFF = { forms: TE_FORMS, adjs: [] };
 const ALL = { forms: ALL_FORMS, adjs: ALL_ADJS };
 const sel = {};
 for (const k in KEYS) sel[k] = loadOn(KEYS[k], ALL[k], DEFAULT_OFF[k]);
@@ -425,7 +426,7 @@ function show(screen) {
 const PICKERS = [
   { id: "forms", set: () => sel.forms,
     groups: [["Basic forms", BASIC_FORMS.map(k => [k, FORMS[k]])],
-             ["Te-form (joining)", ALL_FORMS.filter(k => !BASIC_FORMS.includes(k)).map(k => [k, FORMS[k]])]],
+             ["Te-form", TE_FORMS.map(k => [k, FORMS[k]])]],
     uses: k => ITEMS.filter(s => s.f === k && adjsOk(s)).length },
   { id: "adjs", set: () => sel.adjs,
     groups: Object.values(ADJS).map(g => [g.title, Object.entries(g.items).map(([k, m]) => [k, `${dictForm(k)} — ${m}`])]),
@@ -621,7 +622,8 @@ function finish(given) {
   const others = uniq(accepted.slice(1));
   if (others.length)
     addNote(fb, "Also accepted: " + others.slice(0, 4).join(" · ") + (others.length > 4 ? " …" : ""));
-  addNote(fb, "📘 " + RULES[s.type][s.f]);
+  addNote(fb, "📘 " + RULES[s.type][TE_USES[s.f] ? "te" : s.f]);
+  if (TE_USES[s.f]) addNote(fb, "🔗 " + TE_USES[s.f]);
   if (ADJ_NOTES[s.a]) addNote(fb, "⚠️ " + ADJ_NOTES[s.a]);
   if (s.note) addNote(fb, "💡 " + s.note);
 
