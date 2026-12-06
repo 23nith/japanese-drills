@@ -74,6 +74,7 @@
     background: none; border: none; color: var(--accent); cursor: pointer;
     font: inherit; font-size: 13px; padding: 0; white-space: nowrap;
   }
+  .set-head button.toggle:disabled { color: var(--muted); opacity: .5; cursor: default; }
   .item-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -658,7 +659,21 @@ function renderSetList() {
       isOpen ? expanded.delete(num) : expanded.add(num);
       renderSetList();
     };
-    head.append(lbl, tally, toggle);
+    const allBtn = document.createElement("button");
+    allBtn.className = "toggle";
+    allBtn.type = "button";
+    allBtn.textContent = "All";
+    allBtn.disabled = ticked === ids.length;
+    allBtn.onclick = () => { ids.forEach(id => selected.add(id)); onSelectionChange(); };
+
+    const noneBtn = document.createElement("button");
+    noneBtn.className = "toggle";
+    noneBtn.type = "button";
+    noneBtn.textContent = "Remove all";
+    noneBtn.disabled = ticked === 0;
+    noneBtn.onclick = () => { ids.forEach(id => selected.delete(id)); onSelectionChange(); };
+
+    head.append(lbl, tally, allBtn, noneBtn, toggle);
     card.appendChild(head);
 
     // One checkbox per noun, labelled in English so the answer stays hidden
