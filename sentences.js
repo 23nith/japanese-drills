@@ -25,7 +25,7 @@ const VERBS = {
     hanasu: "to speak", yomu: "to read", au: "to meet", aru: "there is (thing)",
     kau: "to buy", toru: "to take (a picture)", matsu: "to wait", oyogu: "to swim",
     noru: "to ride", asobu: "to play", kaesu: "to return (a thing)", kesu: "to turn off",
-    suwaru: "to sit", tsukau: "to use", hairu: "to enter", yasumu: "to be absent",
+    suwaru: "to sit", tatsu: "to stand", kaku: "to write", tsukau: "to use", hairu: "to enter", yasumu: "to be absent",
     utau: "to sing", sumu: "to live", hataraku: "to work", arau: "to wash",
   },
   "Ru-verbs": {
@@ -55,7 +55,7 @@ const NOUNS = {
   "People & animals": {
     tomodachi: "friend", haha: "mother", chichi: "father", ane: "older sister",
     imouto: "younger sister", otouto: "younger brother", sensei: "teacher",
-    gakusei: "student", isha: "doctor", neko: "cat", inu: "dog",
+    gakusei: "student", isha: "doctor", kodomo: "child", neko: "cat", inu: "dog",
   },
   "Things": {
     hon: "book", nooto: "notebook", kyoukasho: "textbook", shinbun: "newspaper",
@@ -64,6 +64,8 @@ const NOUNS = {
     isu: "chair", tsukue: "desk", mado: "window", eakon: "air conditioner",
     hashi: "chopsticks", shashin: "photo", hana: "flower", ofuro: "bath",
     shawaa: "shower", denwa: "telephone",
+    pen: "pen", tokee: "clock / watch", kamera: "camera", kutsu: "shoes",
+    sumaho: "smartphone", okane: "money", omiyage: "souvenir",
   },
   "Transport": {
     basu: "bus", densha: "train", jitensha: "bicycle", kuruma: "car",
@@ -74,7 +76,7 @@ const NOUNS = {
   },
   "Activities & other": {
     eiga: "movie", ongaku: "music", uta: "song", tenisu: "tennis", saafin: "surfing",
-    kurasu: "class", shigoto: "work", shukudai: "homework", namae: "name",
+    kurasu: "class", shigoto: "work", shukudai: "homework", namae: "name", tesuto: "test", repooto: "paper (report)",
   },
 };
 
@@ -154,6 +156,10 @@ const GLOSS = {
   "tv": "terebi", "chair": "isu", "desk": "tsukue", "window": "mado",
   "air conditioner": "eakon", "chopsticks": "hashi", "pictures": "shashin",
   "flower": "hana", "phone": "denwa",
+  "pen": "pen", "clock": "tokee", "camera": "kamera", "shoes": "kutsu",
+  "smartphone": "sumaho", "money": "okane", "souvenirs": "omiyage",
+  "children": "kodomo", "test": "tesuto", "paper": "repooto",
+  "you": "anata", "me": "watashi", "who": "dare",
   // transport
   "bus": "basu", "train": "densha", "bicycle": "jitensha", "car": "kuruma",
   // food & drink
@@ -190,7 +196,10 @@ const GLOSS = {
   "sing": "utau", "forgot": "wasureru", "used": "tsukau", "read": "yomu",
   "married": "kekkon suru", "play tennis": "tenisu ~ suru", "playing": "asobu",
   "drink": "nomu", "drank": "nomu", "listen": "kiku", "wait": "matsu", "open": "akeru",
-  "turned off": "kesu", "watch": "miru", "cleaned": "souji suru", "wash": "arau",
+  "turned off": "kesu", "turn off": "kesu", "standing": "tatsu", "write": "kaku",
+  "waiting": "matsu", "sleeping": "neru", "play": "asobu", "swimming": "oyogu",
+  "doing": "suru", "comes": "kuru", "going out": "dekakeru", "clean": "souji suru",
+  "took a picture": "shashin ~ toru", "took a shower": "shawaa ~ abiru", "return home": "kaeru", "buy": "kau", "watch": "miru", "cleaned": "souji suru", "wash": "arau",
   "be absent": "yasumu", "do": "suru", "didn't eat": "taberu",
 };
 
@@ -324,6 +333,66 @@ const SENTENCES = [
   { en: "There is a flower in the window.", ja: "mado ni hana ga arimasu", tags: ["ni"], v: "aru", n: ["mado","hana"] },
   { en: "My younger sister is sitting next to my mother.", ja: "imouto wa {haha|okaasan} no tonari ni suwatte imasu", tags: ["tonari"], v: "suwaru", n: ["imouto","haha"] },
 
+  // migi
+  { en: "The library is to the right of the bank.", ja: "toshokan wa ginkou no migi ni arimasu", tags: ["migi"], v: "aru", n: ["toshokan","ginkou"] },
+  { en: "Please sit on the right.", ja: "migi ni suwatte kudasai", tags: ["migi", "ni"], v: "suwaru", n: [] },
+  { en: "My father is on my mother's right.", ja: "{chichi|otousan} wa {haha|okaasan} no migi ni imasu", tags: ["migi"], v: "iru", n: ["chichi","haha"] },
+  { en: "The pen is to the right of the notebook.", ja: "pen wa nooto no migi ni arimasu", tags: ["migi"], v: "aru", n: ["pen","nooto"] },
+  // hidari
+  { en: "The bank is to the left of the post office.", ja: "ginkou wa yuubinkyoku no hidari ni arimasu", tags: ["hidari"], v: "aru", n: ["ginkou","yuubinkyoku"] },
+  { en: "My younger brother is sitting on my left.", ja: "otouto wa watashi no hidari ni suwatte imasu", tags: ["hidari"], v: "suwaru", n: ["otouto"] },
+  { en: "The cat is to the left of the dog.", ja: "neko {wa|ga} inu no hidari ni imasu", tags: ["hidari"], v: "iru", n: ["neko","inu"] },
+  { en: "The clock is to the left of the window.", ja: "tokee wa mado no hidari ni arimasu", tags: ["hidari"], v: "aru", n: ["tokee","mado"] },
+  // mae
+  { en: "I will wait in front of the library.", ja: "toshokan no mae de machimasu", tags: ["mae", "de"], v: "matsu", n: ["toshokan"],
+    note: "An action in front of something takes de, not ni." },
+  { en: "Let's meet in front of the cafe.", ja: "kafe no mae de aimashou", tags: ["mae", "de"], v: "au", n: ["kafe"] },
+  { en: "There is a car in front of the house.", ja: "{uchi|ie} no mae ni kuruma ga arimasu", tags: ["mae"], v: "aru", n: ["uchi","kuruma"] },
+  { en: "My friend is standing in front of the school.", ja: "tomodachi wa gakkou no mae ni tatte imasu", tags: ["mae"], v: "tatsu", n: ["tomodachi","gakkou"] },
+  // ushiro
+  { en: "The cat is behind the chair.", ja: "neko {wa|ga} isu no ushiro ni imasu", tags: ["ushiro"], v: "iru", n: ["neko","isu"] },
+  { en: "Who is behind you?", ja: "anata no ushiro ni dare ga imasu ka", tags: ["ushiro"], v: "iru", n: [] },
+  { en: "There is a convenience store behind the hotel.", ja: "hoteru no ushiro ni konbini ga arimasu", tags: ["ushiro"], v: "aru", n: ["hoteru","konbini"] },
+  { en: "My younger sister is sitting behind me.", ja: "imouto wa watashi no ushiro ni suwatte imasu", tags: ["ushiro"], v: "suwaru", n: ["imouto"] },
+  // naka
+  { en: "There is money in the wallet.", ja: "saifu no naka ni okane ga arimasu", tags: ["naka"], v: "aru", n: ["saifu","okane"] },
+  { en: "The children are playing in the house.", ja: "kodomo wa {uchi|ie} no naka de asonde imasu", tags: ["naka", "de"], v: "asobu", n: ["kodomo","uchi"] },
+  { en: "There is a smartphone in the bag.", ja: "kaban no naka ni sumaho ga arimasu", tags: ["naka"], v: "aru", n: ["kaban","sumaho"] },
+  { en: "Let's eat inside the cafe.", ja: "kafe no naka de tabemashou", tags: ["naka", "de"], v: "taberu", n: ["kafe"] },
+  // soto
+  { en: "My friend is waiting outside.", ja: "tomodachi wa soto de matte imasu", tags: ["soto", "de"], v: "matsu", n: ["tomodachi"] },
+  { en: "Let's play outside.", ja: "soto de asobimashou", tags: ["soto", "de"], v: "asobu", n: [] },
+  { en: "I took a picture outside the temple.", ja: "otera no soto de shashin o torimashita", tags: ["soto", "de"], v: "toru", n: ["otera","shashin"] },
+  // ue
+  { en: "The cat is on the desk.", ja: "neko {wa|ga} tsukue no ue ni imasu", tags: ["ue"], v: "iru", n: ["neko","tsukue"] },
+  { en: "There is a newspaper on the chair.", ja: "isu no ue ni shinbun ga arimasu", tags: ["ue"], v: "aru", n: ["isu","shinbun"] },
+  { en: "The camera is on the TV.", ja: "kamera wa terebi no ue ni arimasu", tags: ["ue"], v: "aru", n: ["kamera","terebi"] },
+  // shita
+  { en: "The shoes are under the chair.", ja: "kutsu wa isu no shita ni arimasu", tags: ["shita"], v: "aru", n: ["kutsu","isu"] },
+  { en: "There is a bag under the desk.", ja: "tsukue no shita ni kaban ga arimasu", tags: ["shita"], v: "aru", n: ["tsukue","kaban"] },
+  { en: "The book is under the newspaper.", ja: "hon wa shinbun no shita ni arimasu", tags: ["shita"], v: "aru", n: ["hon","shinbun"] },
+  { en: "The cat is sleeping under the chair.", ja: "neko {wa|ga} isu no shita de nete imasu", tags: ["shita", "de"], v: "neru", n: ["neko","isu"],
+    note: "Sleeping is an action, so the place takes de." },
+  // chikaku
+  { en: "There is a hospital near my house.", ja: "{uchi|ie} no chikaku ni byouin ga arimasu", tags: ["chikaku"], v: "aru", n: ["uchi","byouin"] },
+  { en: "My friend lives near the park.", ja: "tomodachi wa kouen no chikaku ni sunde imasu", tags: ["chikaku"], v: "sumu", n: ["tomodachi","kouen"] },
+  { en: "Let's eat lunch near the school.", ja: "gakkou no chikaku de hirugohan o tabemashou", tags: ["chikaku", "de"], v: "taberu", n: ["gakkou","hirugohan"] },
+  // tonari
+  { en: "Please sit next to me.", ja: "watashi no tonari ni suwatte kudasai", tags: ["tonari"], v: "suwaru", n: [] },
+  { en: "The cafe is next to the bookstore.", ja: "kafe wa hon'ya no tonari ni arimasu", tags: ["tonari"], v: "aru", n: ["kafe","hon'ya"] },
+  { en: "I live next to the supermarket.", ja: "suupaa no tonari ni sunde imasu", tags: ["tonari"], v: "sumu", n: ["suupaa"] },
+  // aida
+  { en: "The post office is between the bank and the hotel.", ja: "yuubinkyoku wa ginkou to hoteru no aida ni arimasu", tags: ["aida", "to"], v: "aru", n: ["yuubinkyoku","ginkou","hoteru"] },
+  { en: "The cat is between the chair and the desk.", ja: "neko {wa|ga} isu to tsukue no aida ni imasu", tags: ["aida", "to"], v: "iru", n: ["neko","isu","tsukue"] },
+  { en: "I am sitting between my mother and my father.", ja: "{haha|okaasan} to {chichi|otousan} no aida ni suwatte imasu", tags: ["aida", "to"], v: "suwaru", n: ["haha","chichi"] },
+  { en: "The park is between the school and the library.", ja: "kouen wa gakkou to toshokan no aida ni arimasu", tags: ["aida", "to"], v: "aru", n: ["kouen","gakkou","toshokan"] },
+  // mukou
+  { en: "There is a temple on the other side of the park.", ja: "kouen no mukou ni otera ga arimasu", tags: ["mukou"], v: "aru", n: ["kouen","otera"],
+    note: "X no mukou = beyond X / on the other side of X." },
+  { en: "The supermarket is on the other side of the bank.", ja: "suupaa wa ginkou no mukou ni arimasu", tags: ["mukou"], v: "aru", n: ["suupaa","ginkou"] },
+  { en: "My friend lives across the sea.", ja: "tomodachi wa umi no mukou ni sunde imasu", tags: ["mukou"], v: "sumu", n: ["tomodachi","umi"] },
+  { en: "There is a hotel over there.", ja: "mukou ni hoteru ga arimasu", tags: ["mukou"], v: "aru", n: ["hoteru"] },
+
   // ---- time expressions ----------------------------------------------------
   { en: "I take a shower before I go to bed.", ja: "neru mae ni shawaa o abimasu", tags: ["maeni"], v: ["neru","abiru"], n: ["shawaa"],
     note: "Dictionary form + mae ni, even when the sentence is past." },
@@ -338,4 +407,15 @@ const SENTENCES = [
     note: "made = until (continuing), made ni = by (deadline)." },
   { en: "I will do my homework by tomorrow.", ja: "ashita made ni shukudai o shimasu", tags: ["madeni"], v: "suru", n: ["shukudai"] },
   { en: "Please come by three o'clock.", ja: "sanji made ni kite kudasai", tags: ["madeni"], v: "kuru", n: [] },
+  // more mae ni / ato de / made ni
+  { en: "Before the test, I study.", ja: "tesuto no mae ni benkyou shimasu", tags: ["maeni", "no"], v: "benkyou suru", n: ["tesuto"] },
+  { en: "I clean my room before my friend comes.", ja: "tomodachi ga kuru mae ni heya o souji shimasu", tags: ["maeni"], v: ["kuru","souji suru"], n: ["tomodachi","heya"] },
+  { en: "Before going out, I turn off the air conditioner.", ja: "dekakeru mae ni eakon o keshimasu", tags: ["maeni"], v: ["dekakeru","kesu"], n: ["eakon"] },
+  { en: "After the movie, let's eat dinner.", ja: "eiga no ato de bangohan o tabemashou", tags: ["atode", "no"], v: "taberu", n: ["eiga","bangohan"] },
+  { en: "After doing my homework, I watch TV.", ja: "shukudai o shita ato de terebi o mimasu", tags: ["atode"], v: ["suru","miru"], n: ["shukudai","terebi"] },
+  { en: "After swimming, I took a shower.", ja: "oyoida ato de shawaa o abimashita", tags: ["atode"], v: ["oyogu","abiru"], n: ["shawaa"],
+    note: "oyogu → oyoida (past)." },
+  { en: "I will return home by ten o'clock.", ja: "juuji made ni uchi {ni|e} kaerimasu", tags: ["madeni"], v: "kaeru", n: ["uchi"] },
+  { en: "Please write the paper by Monday.", ja: "getsuyoubi made ni repooto o kaite kudasai", tags: ["madeni"], v: "kaku", n: ["repooto"] },
+  { en: "I will buy souvenirs by Saturday.", ja: "doyoubi made ni omiyage o kaimasu", tags: ["madeni"], v: "kau", n: ["omiyage"] },
 ];
