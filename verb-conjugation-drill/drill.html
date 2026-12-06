@@ -120,6 +120,17 @@
   }
   input[type=text]:focus { border-color: var(--accent); }
   input[type=text]:read-only { background: #fafafa; }
+  .answer-row { display: flex; gap: 8px; }
+  .answer-row input { flex: 1; min-width: 0; }
+  .mic-btn {
+    flex: none; width: 52px; font-size: 22px; cursor: pointer;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  }
+  .mic-btn:hover { border-color: var(--ink); }
+  .mic-btn.listening { background: var(--accent); border-color: var(--accent); animation: pulse 1s infinite; }
+  .mic-btn.busy { opacity: .6; cursor: progress; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(180,67,47,.2); } }
+  .heard { font-size: 14px; opacity: .85; margin-top: 4px; }
   .feedback { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 15px; }
   .feedback.ok { background: var(--ok-bg); color: var(--ok); }
   .feedback.bad { background: var(--bad-bg); color: var(--bad); }
@@ -187,7 +198,10 @@
       <span class="verb-meta" id="verb-meta"></span>
       <span class="tag" id="register"></span>
     </div>
-    <input type="text" id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type the form in romaji…">
+    <div class="answer-row">
+      <input type="text" id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type the form in romaji…">
+      <button type="button" class="mic-btn hidden" id="mic-btn" title="Say the answer in Japanese">🎤</button>
+    </div>
     <div id="feedback" class="feedback hidden"></div>
     <div class="hint" id="hint">Press Enter to check.</div>
 
@@ -211,6 +225,7 @@
 
 </div>
 
+<script src="../voice.js"></script>
 <script>
 // ===== ENGINE START =========================================================
 // VERB LIST
@@ -678,11 +693,13 @@ function renderPrompt() {
   $("go-btn").textContent = "Check";
   input.focus();
   $("feedback").className = "feedback hidden";
-  $("hint").textContent = "Press Enter to check.";
+  $("hint").textContent = Voice.supported
+    ? "Press Enter to check, or tap 🎤 and say it in Japanese."
+    : "Press Enter to check.";
   state.awaitingNext = false;
 }
 
-function checkAnswer() {
+function checkAnswer(heard) {
   const input = $("answer");
   const given = input.value.trim();
   if (!given) return;
@@ -704,6 +721,12 @@ function checkAnswer() {
   let msg = ok ? `✅ Correct: ${expected}` : `❌ Not quite. Correct answer: ${expected}`;
   if (also.length) msg += `  (also accepted: ${also.join(", ")})`;
   fb.textContent = msg;
+  if (heard) {
+    const h = document.createElement("div");
+    h.className = "heard";
+    h.textContent = `🎤 Heard: ${heard} (${given})`;
+    fb.appendChild(h);
+  }
 
   input.readOnly = true;
   $("go-btn").textContent = "Next";
@@ -777,11 +800,45 @@ $("go-btn").addEventListener("pointerdown", e => e.preventDefault());
 $("go-btn").onclick = () => { goAction(); $("answer").focus(); };
 
 document.addEventListener("keydown", e => {
-  if (e.key !== "Enter") return;
+  if (e.key !== "Enter" || e.target.id === "mic-btn") return;
   if ($("screen-drill").classList.contains("hidden")) return;
   e.preventDefault();
   goAction();
 });
+
+// Voice: say the answer, it comes back as romaji, then check it like typed text.
+async function voiceAnswer() {
+  if (state.awaitingNext) advance();
+  const btn = $("mic-btn");
+  const prompt = state.prompts[state.promptIdx];
+  const LABELS = {
+    listening: "Listening… speak now (tap 🎤 again to stop).",
+    loading: "Loading the Japanese dictionary (first time only, ~18 MB)…",
+    thinking: "Reading what you said…",
+  };
+  try {
+    const result = await Voice.listen({
+      onState: s => {
+        btn.classList.toggle("listening", s === "listening");
+        btn.classList.toggle("busy", s === "loading" || s === "thinking");
+        if (LABELS[s]) $("hint").textContent = LABELS[s];
+      },
+      // The recognizer gives up to 5 guesses; use one that matches an answer if any does.
+      pick: list => Math.max(0, list.findIndex(r =>
+        prompt.answers.some(a => normalize(a) === normalize(r)))),
+    });
+    if (state.prompts[state.promptIdx] !== prompt || state.awaitingNext) return;
+    if (!result) { $("hint").textContent = "Didn't catch that. Tap 🎤 to try again."; return; }
+    $("answer").value = result.romaji;
+    checkAnswer(result.heard);
+  } catch (err) {
+    $("hint").textContent = err.message;
+  }
+}
+if (Voice.supported) {
+  $("mic-btn").classList.remove("hidden");
+  $("mic-btn").onclick = voiceAnswer;
+}
 
 $("end-btn").onclick = endSession;
 $("again-btn").onclick = startDrill;
