@@ -26,19 +26,36 @@
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   // --- kuromoji, loaded once on first use --------------------------------
+  // kuromoji builds each dictionary URL with path.join, which squashes
+  // "https://cdn…" to "https:/cdn…". On an https page (GitHub Pages) the
+  // browser reads that as a path on the page's own site, so every file 404s.
+  // Put the second slash back before the request goes out.
+  const open = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+    if (typeof url === "string") url = url.replace(/^(https?):\/(?!\/)/, "$1://");
+    return open.call(this, method, url, ...rest);
+  };
+
+  const LOAD_FAILED = "Could not load the Japanese dictionary. Check your connection and tap 🎤 to try again.";
   let tokenizerPromise = null;
   let tokenizerReady = false;
   function getTokenizer() {
     if (!tokenizerPromise) {
       tokenizerPromise = new Promise((resolve, reject) => {
-        const s = document.createElement("script");
-        s.src = KUROMOJI_JS;
-        s.onload = () => {
+        // kuromoji can fail without calling back (a 404 over HTTP/2 has an
+        // empty status text, which it takes for success), so don't wait forever.
+        const timer = setTimeout(() => reject(new Error(LOAD_FAILED)), 120000);
+        const build = () => {
           window.kuromoji.builder({ dicPath: KUROMOJI_DICT }).build((err, t) => {
-            if (err) reject(err); else { tokenizerReady = true; resolve(t); }
+            clearTimeout(timer);
+            if (err) reject(new Error(LOAD_FAILED)); else { tokenizerReady = true; resolve(t); }
           });
         };
-        s.onerror = () => reject(new Error("Could not load the Japanese dictionary."));
+        if (window.kuromoji) return build();
+        const s = document.createElement("script");
+        s.src = KUROMOJI_JS;
+        s.onload = build;
+        s.onerror = () => { clearTimeout(timer); reject(new Error(LOAD_FAILED)); };
         document.head.appendChild(s);
       }).catch(err => { tokenizerPromise = null; throw err; });
     }
