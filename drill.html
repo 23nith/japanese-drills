@@ -57,6 +57,13 @@
   .grid label small { color: var(--muted); font-size: 12px; margin-left: auto; }
   .count { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
   .count.warn { color: var(--bad); }
+  .grid label.unused { color: var(--muted); }
+  details.section { margin: 18px 0 6px; }
+  details.section summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  details.section summary::-webkit-details-marker { display: none; }
+  details.section summary::before { content: "▸"; color: var(--accent); font-size: 13px; }
+  details.section[open] summary::before { content: "▾"; }
+  details.section summary .step { margin: 0; }
   .start-row { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
   button.primary:disabled { opacity: .45; cursor: not-allowed; }
 
@@ -111,8 +118,18 @@
     <h1>Japanese Particle &amp; Preposition Drill</h1>
     <p class="sub">Read the English sentence and type it in romaji, polite (-masu) form. Spaces between words are optional.</p>
 
-    <p class="step">Choose what to practise</p>
-    <div id="groups"></div>
+    <p class="step">1 · Choose prepositions</p>
+    <div id="groups-tags"></div>
+
+    <details class="section" id="sec-verbs">
+      <summary><span class="step">2 · Choose verbs</span> <span class="count" id="sum-verbs"></span></summary>
+      <div id="groups-verbs"></div>
+    </details>
+    <details class="section" id="sec-nouns">
+      <summary><span class="step">3 · Choose nouns</span> <span class="count" id="sum-nouns"></span></summary>
+      <div id="groups-nouns"></div>
+    </details>
+    <p class="count">Numbers show how many sentences with your chosen prepositions use each word.</p>
     <div class="start-row">
       <button class="primary" id="start-btn">Start drill</button>
       <span class="count" id="start-note" style="margin:0"></span>
@@ -239,8 +256,18 @@ const ITEMS = SENTENCES.map((s, i) => ({
   accepted: [].concat(s.ja).flatMap(expand),
 }));
 const STORAGE_KEY = "prepDrill.selectedTags";
+// Verbs and nouns are saved as the ones switched OFF, so words added to the
+// list later start out selected.
+const OFF_VERBS_KEY = "prepDrill.offVerbs";
+const OFF_NOUNS_KEY = "prepDrill.offNouns";
+
+const asList = x => [].concat(x || []);
+const ALL_VERBS = Object.values(VERBS).flatMap(Object.keys);
+const ALL_NOUNS = Object.values(NOUNS).flatMap(Object.keys);
 
 let selected = loadSaved();
+let selVerbs = loadOn(OFF_VERBS_KEY, ALL_VERBS);
+let selNouns = loadOn(OFF_NOUNS_KEY, ALL_NOUNS);
 let state = null;
 
 function loadSaved() {
@@ -253,11 +280,22 @@ function loadSaved() {
   } catch (_) {}
   return new Set(Object.keys(TAGS.particles.items));
 }
-function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...selected])); } catch (_) {}
+function loadOn(key, all) {
+  let off = [];
+  try { off = JSON.parse(localStorage.getItem(key)) || []; } catch (_) {}
+  return new Set(all.filter(w => !off.includes(w)));
 }
-function countFor(tag) { return ITEMS.filter(s => s.tags.includes(tag)).length; }
-function pool() { return ITEMS.filter(s => s.tags.some(t => selected.has(t))); }
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...selected]));
+    localStorage.setItem(OFF_VERBS_KEY, JSON.stringify(ALL_VERBS.filter(w => !selVerbs.has(w))));
+    localStorage.setItem(OFF_NOUNS_KEY, JSON.stringify(ALL_NOUNS.filter(w => !selNouns.has(w))));
+  } catch (_) {}
+}
+
+const tagMatch = s => s.tags.some(t => selected.has(t));
+const wordsOk  = s => asList(s.v).every(v => selVerbs.has(v)) && asList(s.n).every(n => selNouns.has(n));
+function pool() { return ITEMS.filter(s => tagMatch(s) && wordsOk(s)); }
 
 function shuffle(arr) {
   const a = arr.slice();
@@ -294,55 +332,93 @@ function show(screen) {
   }
 }
 
+// Each picker: a set of selected keys, its groups, and how many sentences use a key.
+const PICKERS = [
+  { id: "tags", set: () => selected,
+    groups: Object.values(TAGS).map(g => [g.title, Object.entries(g.items)]),
+    uses: k => ITEMS.filter(s => s.tags.includes(k)).length },
+  { id: "verbs", set: () => selVerbs,
+    groups: Object.entries(VERBS).map(([t, items]) =>
+      [t, Object.entries(items).map(([k, m]) => [k, `${k} — ${m}`])]),
+    uses: k => ITEMS.filter(s => tagMatch(s) && asList(s.v).includes(k)).length },
+  { id: "nouns", set: () => selNouns,
+    groups: Object.entries(NOUNS).map(([t, items]) =>
+      [t, Object.entries(items).map(([k, m]) => [k, `${k} — ${m}`])]),
+    uses: k => ITEMS.filter(s => tagMatch(s) && asList(s.n).includes(k)).length },
+];
+const countEls = [];   // [picker, key, <small>, <label>]
+
+// Built once; refresh() only updates numbers, so open sections stay open.
 function renderPicker() {
-  const wrap = $("groups");
-  wrap.innerHTML = "";
-  for (const group of Object.values(TAGS)) {
-    const keys = Object.keys(group.items);
-    const box = document.createElement("div");
-    box.className = "group";
+  for (const picker of PICKERS) {
+    const wrap = $("groups-" + picker.id);
+    wrap.innerHTML = "";
+    for (const [title, entries] of picker.groups) {
+      const box = document.createElement("div");
+      box.className = "group";
+      const head = document.createElement("div");
+      head.className = "group-head";
+      const h = document.createElement("h3");
+      h.textContent = title;
+      const links = document.createElement("span");
+      links.className = "link-btns";
+      const boxes = [];
+      const setAll = on => {
+        entries.forEach(([k]) => on ? picker.set().add(k) : picker.set().delete(k));
+        boxes.forEach(cb => cb.checked = on);
+        onChange();
+      };
+      const all = document.createElement("button");
+      all.textContent = "All";
+      all.onclick = () => setAll(true);
+      const none = document.createElement("button");
+      none.textContent = "None";
+      none.onclick = () => setAll(false);
+      links.append(all, none);
+      head.append(h, links);
 
-    const head = document.createElement("div");
-    head.className = "group-head";
-    const h = document.createElement("h3");
-    h.textContent = group.title;
-    const links = document.createElement("span");
-    links.className = "link-btns";
-    const all = document.createElement("button");
-    all.textContent = "All";
-    all.onclick = () => { keys.forEach(k => selected.add(k)); onChange(); };
-    const none = document.createElement("button");
-    none.textContent = "None";
-    none.onclick = () => { keys.forEach(k => selected.delete(k)); onChange(); };
-    links.append(all, none);
-    head.append(h, links);
-
-    const grid = document.createElement("div");
-    grid.className = "grid";
-    for (const k of keys) {
-      const label = document.createElement("label");
-      const cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.checked = selected.has(k);
-      cb.onchange = () => { cb.checked ? selected.add(k) : selected.delete(k); onChange(); };
-      const name = document.createElement("span");
-      name.textContent = group.items[k];
-      const n = document.createElement("small");
-      n.textContent = countFor(k);
-      label.append(cb, name, n);
-      grid.appendChild(label);
+      const grid = document.createElement("div");
+      grid.className = "grid";
+      for (const [k, text] of entries) {
+        const label = document.createElement("label");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = picker.set().has(k);
+        cb.onchange = () => { cb.checked ? picker.set().add(k) : picker.set().delete(k); onChange(); };
+        boxes.push(cb);
+        const name = document.createElement("span");
+        name.textContent = text;
+        const n = document.createElement("small");
+        label.append(cb, name, n);
+        grid.appendChild(label);
+        countEls.push([picker, k, n, label]);
+      }
+      box.append(head, grid);
+      wrap.appendChild(box);
     }
-    box.append(head, grid);
-    wrap.appendChild(box);
   }
+  refresh();
+}
+
+function refresh() {
+  for (const [picker, k, n, label] of countEls) {
+    const c = picker.uses(k);
+    n.textContent = c;
+    label.classList.toggle("unused", c === 0);
+  }
+  $("sum-verbs").textContent = `${selVerbs.size} of ${ALL_VERBS.length} selected`;
+  $("sum-nouns").textContent = `${selNouns.size} of ${ALL_NOUNS.length} selected`;
+
   const n = pool().length;
   const note = $("start-note");
-  note.textContent = n ? `${n} sentence${n === 1 ? "" : "s"} selected.` : "Pick at least one item.";
+  if (n) note.textContent = `${n} sentence${n === 1 ? "" : "s"} selected.`;
+  else if (selected.size === 0) note.textContent = "Pick at least one preposition.";
+  else note.textContent = "No sentences use only the selected words. Tick more verbs or nouns.";
   note.classList.toggle("warn", n === 0);
   $("start-btn").disabled = n === 0;
 }
 
-function onChange() { save(); renderPicker(); }
+function onChange() { save(); refresh(); }
 
 function start(items) {
   if (!items.length) return;
@@ -505,7 +581,7 @@ $("skip-btn").onclick = () => { if (!state.awaitingNext) finish(""); };
 $("end-btn").onclick = endSession;
 $("again-btn").onclick = () => start(pool());
 $("retry-btn").onclick = () => start(missedItems());
-$("pick-btn").onclick = () => { show("pick"); renderPicker(); };
+$("pick-btn").onclick = () => { show("pick"); refresh(); };
 $("start-btn").onclick = () => start(pool());
 
 renderPicker();
