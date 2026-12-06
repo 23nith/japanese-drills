@@ -60,21 +60,23 @@
 
   /* Setup: set picker */
   .sets { display: grid; gap: 12px; }
-  .set-btn {
-    text-align: left;
-    background: var(--card);
+  .set-card {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
     border: 1px solid var(--line);
     border-radius: 10px;
     padding: 14px 16px;
     cursor: pointer;
-    font: inherit;
-    color: inherit;
     transition: border-color .15s, background .15s;
   }
-  .set-btn:hover:not(:disabled) { border-color: var(--accent); background: #fdf8f6; }
-  .set-btn:disabled { opacity: .45; cursor: not-allowed; }
-  .set-btn strong { display: block; margin-bottom: 4px; }
-  .set-btn span { color: var(--muted); font-size: 13px; }
+  .set-card:hover { border-color: var(--accent); }
+  .set-card.selected { border-color: var(--accent); background: #fdf8f6; }
+  .set-card input { margin-top: 3px; }
+  .set-card strong { display: block; margin-bottom: 4px; }
+  .set-card span { color: var(--muted); font-size: 13px; }
+  .start-row { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
 
   /* Drill */
   .topbar {
@@ -148,8 +150,12 @@
     <div id="verb-groups"></div>
     <div class="verb-count" id="verb-count"></div>
 
-    <p class="step">2 · Pick a set to start</p>
+    <p class="step">2 · Choose one or more sets</p>
     <div class="sets" id="set-list"></div>
+    <div class="start-row">
+      <button class="primary" id="start-btn">Start drill</button>
+      <span class="verb-count" id="start-note" style="margin:0"></span>
+    </div>
   </section>
 
   <!-- Screen 2: drill -->
@@ -245,6 +251,8 @@ const FORM_LABELS = {
   causative:   "Causative",
   causPassive: "Causative-passive",
   command:     "Command",
+  past:        "Past",
+  pastNeg:     "Past negative",
 };
 
 const SETS = {
@@ -252,6 +260,7 @@ const SETS = {
   2: ["tara", "volitional", "ba", "tai", "potential"],
   3: ["temoii", "obligation", "temiru", "teshimau", "nagara"],
   4: ["tari", "passive", "causative", "causPassive", "command"],
+  5: ["past", "pastNeg"],
 };
 
 // ----------------------------------------------------------------------------
@@ -346,6 +355,8 @@ function conjugate(verb) {
       [causative + "raremasu"].concat(causPassiveAlt ? [causPassiveAlt + "masu"] : [])
     ),
     command:     f(command, I + "nasai"),
+    past:        f(TA, I + "mashita"),
+    pastNeg:     f(A + "nakatta", I + "masen deshita"),
   };
 }
 
@@ -366,27 +377,42 @@ function normalize(s) {
 const VERBS = Object.fromEntries(VERB_LIST.map(v => [v.dict, v]));
 const CONJ  = Object.fromEntries(VERB_LIST.map(v => [v.dict, conjugate(v)]));
 const STORAGE_KEY = "drill.selectedVerbs";
+const SETS_STORAGE_KEY = "drill.selectedSets";
 
-let selectedVerbs = loadSelection();
+let selectedVerbs = loadSaved(STORAGE_KEY, d => !!VERBS[d], DEFAULT_VERBS);
+let selectedSets  = loadSaved(SETS_STORAGE_KEY, n => !!SETS[n], ["1"]);
 let state = null;
 
-function loadSelection() {
+function loadSaved(key, isValid, fallback) {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const saved = JSON.parse(localStorage.getItem(key));
     if (Array.isArray(saved)) {
-      const valid = saved.filter(d => VERBS[d]);
+      const valid = saved.map(String).filter(isValid);
       if (valid.length) return new Set(valid);
     }
   } catch (_) {}
-  return new Set(DEFAULT_VERBS);
+  return new Set(fallback);
 }
 function saveSelection() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...selectedVerbs])); } catch (_) {}
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...selectedVerbs]));
+    localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify([...selectedSets]));
+  } catch (_) {}
 }
 
-function newSession(setNum) {
+// Sets in numeric order, e.g. ["1", "3"]
+function chosenSets() {
+  return Object.keys(SETS).filter(n => selectedSets.has(n));
+}
+function setsLabel(sets) {
+  return (sets.length === 1 ? "Set " : "Sets ") + sets.join(" + ");
+}
+
+function newSession() {
+  const sets = chosenSets();
   state = {
-    setNum,
+    sets,
+    forms: sets.flatMap(n => SETS[n]),
     verbs: VERB_LIST.map(v => v.dict).filter(d => selectedVerbs.has(d)),
     queue: [],
     lastForm: null,
@@ -414,7 +440,7 @@ function shuffle(arr) {
 
 function nextForm() {
   if (state.queue.length === 0) {
-    const q = shuffle(SETS[state.setNum]);
+    const q = shuffle(state.forms);
     if (q.length > 1 && q[0] === state.lastForm) [q[0], q[1]] = [q[1], q[0]];
     state.queue = q;
   }
@@ -490,43 +516,63 @@ function renderVerbPicker() {
     box.append(head, grid);
     wrap.appendChild(box);
   }
-  updateVerbCount();
+  updateCounts();
 }
 
 function onSelectionChange() {
   saveSelection();
   renderVerbPicker();
+  renderSetList();
 }
 
-function updateVerbCount() {
+function updateCounts() {
   const n = selectedVerbs.size;
   const el = $("verb-count");
   el.textContent = n === 0
     ? "Pick at least one verb to start."
     : `${n} verb${n === 1 ? "" : "s"} selected.`;
   el.classList.toggle("warn", n === 0);
-  document.querySelectorAll(".set-btn").forEach(b => (b.disabled = n === 0));
+
+  const sets = chosenSets();
+  const note = $("start-note");
+  if (sets.length === 0) {
+    note.textContent = "Pick at least one set.";
+  } else {
+    const forms = sets.reduce((sum, s) => sum + SETS[s].length, 0);
+    note.textContent = `${setsLabel(sets)} · ${forms} forms`;
+  }
+  note.classList.toggle("warn", sets.length === 0);
+  $("start-btn").disabled = n === 0 || sets.length === 0;
 }
 
 function renderSetList() {
   const wrap = $("set-list");
   wrap.innerHTML = "";
   for (const num of Object.keys(SETS)) {
-    const btn = document.createElement("button");
-    btn.className = "set-btn";
+    const card = document.createElement("label");
+    card.className = "set-card" + (selectedSets.has(num) ? " selected" : "");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = selectedSets.has(num);
+    cb.onchange = () => {
+      cb.checked ? selectedSets.add(num) : selectedSets.delete(num);
+      onSelectionChange();
+    };
+    const text = document.createElement("div");
     const title = document.createElement("strong");
     title.textContent = "Set " + num;
     const forms = document.createElement("span");
     forms.textContent = SETS[num].map(k => FORM_LABELS[k]).join(" · ");
-    btn.append(title, forms);
-    btn.onclick = () => startSet(Number(num));
-    wrap.appendChild(btn);
+    text.append(title, forms);
+    card.append(cb, text);
+    wrap.appendChild(card);
   }
+  updateCounts();
 }
 
-function startSet(num) {
-  if (selectedVerbs.size === 0) return;
-  newSession(num);
+function startDrill() {
+  if (selectedVerbs.size === 0 || selectedSets.size === 0) return;
+  newSession();
   nextForm();
   show("drill");
   renderPrompt();
@@ -536,7 +582,7 @@ function renderPrompt() {
   const p = state.prompts[state.promptIdx];
   const v = VERBS[p.verb];
   $("set-indicator").textContent =
-    `Set ${state.setNum} · ${state.promptIdx + 1} / ${state.prompts.length}`;
+    `${setsLabel(state.sets)} · ${state.promptIdx + 1} / ${state.prompts.length}`;
   $("score").textContent = `${state.correct} / ${state.total}`;
   $("form-name").textContent = FORM_LABELS[state.formKey];
   $("verb").textContent = p.verb;
@@ -596,8 +642,8 @@ function endSession() {
   $("final-score").textContent = `${correct} / ${total}`;
   const pct = total ? Math.round((correct / total) * 100) : 0;
   $("final-detail").textContent = total
-    ? `${pct}% correct in Set ${state.setNum} with ${state.verbs.length} verb${state.verbs.length === 1 ? "" : "s"}.`
-    : `No answers yet in Set ${state.setNum}.`;
+    ? `${pct}% correct in ${setsLabel(state.sets)} with ${state.verbs.length} verb${state.verbs.length === 1 ? "" : "s"}.`
+    : `No answers yet in ${setsLabel(state.sets)}.`;
 
   const missed = history.filter(h => !h.ok);
   const wrap = $("missed-wrap");
@@ -648,11 +694,12 @@ document.addEventListener("keydown", e => {
 });
 
 $("end-btn").onclick = endSession;
-$("again-btn").onclick = () => startSet(state.setNum);
-$("pick-btn").onclick = () => { show("pick"); renderVerbPicker(); };
+$("again-btn").onclick = startDrill;
+$("pick-btn").onclick = () => { show("pick"); renderVerbPicker(); renderSetList(); };
+$("start-btn").onclick = startDrill;
 
-renderSetList();
 renderVerbPicker();
+renderSetList();
 show("pick");
 </script>
 </body>
