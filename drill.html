@@ -180,7 +180,8 @@
 // ADJECTIVE LIST (from nihonggo-tutor/Word Bank/adjectives.txt)
 // To add an adjective: one line with romaji, type ("i" or "na"), English,
 // kana and kanji. The expected answer is built automatically: na-adjectives
-// get " na" added. Optional alt: extra accepted spellings.
+// get " na" added. Optional alt: extra accepted spellings. Optional note:
+// grammar tip shown only after answering (keep hints out of `en`).
 // ============================================================================
 const ADJECTIVES = [
   // い-adjectives
@@ -212,12 +213,12 @@ const ADJECTIVES = [
   { id: "atamagaii",   romaji: "atama ga ii", type: "i",  en: "bright; smart; clever",                 kana: "あたまがいい", kanji: "頭がいい" },
 
   // な-adjectives
-  { id: "suki",        romaji: "suki",        type: "na", en: "fond of; to like (~ga)",                kana: "すき",       kanji: "好き" },
-  { id: "kirai",       romaji: "kirai",       type: "na", en: "disgusted with; to dislike (~ga)",      kana: "きらい",     kanji: "嫌い" },
-  { id: "daisuki",     romaji: "daisuki",     type: "na", en: "very fond of; to love (~ga)",           kana: "だいすき",   kanji: "大好き" },
-  { id: "daikirai",    romaji: "daikirai",    type: "na", en: "to hate (~ga)",                         kana: "だいきらい", kanji: "大嫌い" },
-  { id: "jouzu",       romaji: "jouzu",       type: "na", en: "skillful; good at… (~ga)",              kana: "じょうず",   kanji: "上手" },
-  { id: "heta",        romaji: "heta",        type: "na", en: "clumsy; poor at… (~ga)",                kana: "へた",       kanji: "下手" },
+  { id: "suki",        romaji: "suki",        type: "na", en: "fond of; to like", note: "used with ~ga (が)",                kana: "すき",       kanji: "好き" },
+  { id: "kirai",       romaji: "kirai",       type: "na", en: "disgusted with; to dislike", note: "used with ~ga (が)",      kana: "きらい",     kanji: "嫌い" },
+  { id: "daisuki",     romaji: "daisuki",     type: "na", en: "very fond of; to love", note: "used with ~ga (が)",           kana: "だいすき",   kanji: "大好き" },
+  { id: "daikirai",    romaji: "daikirai",    type: "na", en: "to hate", note: "used with ~ga (が)",                         kana: "だいきらい", kanji: "大嫌い" },
+  { id: "jouzu",       romaji: "jouzu",       type: "na", en: "skillful; good at…", note: "used with ~ga (が)",              kana: "じょうず",   kanji: "上手" },
+  { id: "heta",        romaji: "heta",        type: "na", en: "clumsy; poor at…", note: "used with ~ga (が)",                kana: "へた",       kanji: "下手" },
   { id: "kirei",       romaji: "kirei",       type: "na", en: "beautiful; clean",                      kana: "きれい",     kanji: "" },
   { id: "genki",       romaji: "genki",       type: "na", en: "healthy; energetic",                    kana: "げんき",     kanji: "元気" },
   { id: "shizuka",     romaji: "shizuka",     type: "na", en: "quiet",                                 kana: "しずか",     kanji: "静か" },
@@ -464,7 +465,8 @@ function checkAnswer() {
   const jp = document.createElement("span");
   jp.className = "jp";
   jp.textContent = [adj.kana + (adj.type === "na" ? "（な）" : ""), adj.kanji]
-    .filter(Boolean).join("  ·  ") + `  ·  ${adj.type === "na" ? "な" : "い"}-adjective`;
+    .filter(Boolean).join("  ·  ") + `  ·  ${adj.type === "na" ? "な" : "い"}-adjective`
+    + (adj.note ? `  ·  ${adj.note}` : "");
   fb.appendChild(jp);
 
   input.disabled = true;
