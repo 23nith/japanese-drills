@@ -45,6 +45,7 @@ const ADVERBS = {
     zenzen:    { kana: "ぜんぜん", en: "not at all" },
     nanimo:    { kana: "なにも",   en: "not … anything" },
     "betsu ni": { kana: "べつに",   en: "not … particularly" },
+    mada:      { kana: "まだ",     en: "not … yet" },
   }},
   manner: { title: "How & when", label: "manner / time adverb", items: {
     yukkuri: { kana: "ゆっくり", en: "slowly; leisurely" },
@@ -87,6 +88,7 @@ const ADV_NOTES = {
   zenzen: "zenzen + negative = not at all. zenzen wakarimasu ✗ → zenzen wakarimasen ✓",
   nanimo: "nanimo + negative = nothing. The particle o drops: nanimo tabemasen (not nanimo o).",
   "betsu ni": "betsu ni + negative = not particularly. Often paired with nanimo: betsu ni nanimo shimasen.",
+  mada: "mada + -te imasen = haven't … yet: mada tabete imasen. Not mada tabemasen deshita (that means 'didn't eat').",
   yoku: "yoku = often. It is also the adverb form of ii, so in other sentences it can mean 'well'.",
   totemo: "totemo goes with positive words. For 'not very', use amari + negative instead.",
   sugoku: "sugoku is stronger and more casual than totemo.",
@@ -193,6 +195,10 @@ const GLOSS = {
   "scary": "kowai", "energetic": "genki", "good": "ii", "good at": "jouzu", "fun": "tanoshii",
   "famous": "yuumei", "tall": "se ga takai", "short": "se ga hikui", "like": "suki",
   "love": "daisuki", "cold": "samui", "early": "hayai → hayaku",
+  // for mada (haven't … yet): past participles, -te form shown
+  "eaten": "taberu → tabete", "done": "suru → shite", "gotten up": "okiru → okite",
+  "married": "kekkon suru → kekkon shite",
+  "taken a shower": "shawaa o abiru → abite", "souvenir": "omiyage", "souvenirs": "omiyage",
   // phrases where "like" / "you" must NOT be glossed
   "if you like": null, "would you like to": null,
 };
@@ -314,6 +320,17 @@ const SENTENCES = [
   { en: "I don't particularly need anything.", ja: "betsu ni (nanimo) irimasen", jp: "べつになにもいりません。", adv: "betsu ni", adv2: ["nanimo"], v: "iru (need)" },
   { en: "I'm not particularly busy.", ja: "betsu ni isogashikunai desu", jp: "べつに忙しくないです。", adv: "betsu ni" },
   { en: "This restaurant isn't particularly famous.", ja: "kono resutoran wa betsu ni yuumei janai desu", jp: "このレストランはべつに有名じゃないです。", adv: "betsu ni", gloss: { this: "kono" } },
+
+  // mada · not … yet  (mada + -te imasen)
+  { en: "I haven't eaten lunch yet.", ja: "mada hirugohan o tabete imasen", jp: "まだ昼ご飯を食べていません。", adv: "mada", v: "iru" },
+  { en: "I haven't done my homework yet.", ja: "mada shukudai o shite imasen", jp: "まだ宿題をしていません。", adv: "mada", v: "iru", gloss: { my: null } },
+  { en: "My younger brother hasn't gotten up yet.", ja: "otouto wa mada okite imasen", jp: "弟はまだ起きていません。", adv: "mada", v: "iru" },
+  { en: "I haven't bought souvenirs yet.", ja: "mada omiyage o katte imasen", jp: "まだおみやげを買っていません。", adv: "mada", v: "iru" },
+  { en: "The bus hasn't come yet.", ja: "basu {wa|ga} mada kite imasen", jp: "バスはまだ来ていません。", adv: "mada", v: "iru" },
+  { en: "I haven't read this book yet.", ja: "kono hon {wa|o} mada yonde imasen", jp: "この本はまだ読んでいません。", adv: "mada", v: "iru", gloss: { this: "kono" } },
+  { en: "My older sister isn't married yet.", ja: "{ane|oneesan} wa mada kekkon shite imasen", jp: "姉はまだけっこんしていません。", adv: "mada", v: "iru",
+    note: "Being married is a state, so it uses -te imasu: kekkon shite imasu (is married), kekkon shite imasen (isn't married)." },
+  { en: "I haven't taken a shower yet.", ja: "mada shawaa o abite imasen", jp: "まだシャワーをあびていません。", adv: "mada", v: "iru" },
 
   // ======== HOW & WHEN =====================================================
   // yukkuri · slowly; leisurely
