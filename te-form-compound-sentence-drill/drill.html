@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Japanese Te-form Compound Sentence Drill</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --muted: #6b7280;
+    --line: #e5e1d8;
+    --accent: #b4432f;
+    --ok: #1f7a4d;
+    --ok-bg: #e7f5ee;
+    --bad: #b42318;
+    --bad-bg: #fdeceb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 24px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 32px;
+    width: 100%;
+    max-width: 640px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  h3 { font-size: 14px; margin: 0; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  p.sub { color: var(--muted); margin: 0 0 24px; }
+  .hidden { display: none !important; }
+
+  /* Setup */
+  .step { font-size: 13px; font-weight: 600; color: var(--accent); margin: 0 0 10px; }
+  .group { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .group-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .link-btns button {
+    background: none; border: none; color: var(--accent); cursor: pointer;
+    font: inherit; font-size: 13px; padding: 0 0 0 10px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 12px; }
+  .grid label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; font-size: 15px; }
+  .grid label small { color: var(--muted); font-size: 12px; margin-left: auto; }
+  .count { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  .count.warn { color: var(--bad); }
+  .grid label.unused { color: var(--muted); }
+  details.section { margin: 18px 0 6px; }
+  details.section summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  details.section summary::-webkit-details-marker { display: none; }
+  details.section summary::before { content: "▸"; color: var(--accent); font-size: 13px; }
+  details.section[open] summary::before { content: "▾"; }
+  details.section summary .step { margin: 0; }
+  .start-row { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Drill */
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; color: var(--muted); margin-bottom: 20px;
+  }
+  .label {
+    font-size: 13px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); margin-bottom: 6px;
+  }
+  .english { font-size: 26px; font-weight: 600; line-height: 1.3; margin-bottom: 20px; }
+  .option { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 15px; cursor: pointer; }
+  .gw { position: relative; border-bottom: 2px dotted #c9b9a8; cursor: help; }
+  .gw:hover { border-bottom-color: var(--accent); }
+  .gw:hover::after {
+    content: attr(data-romaji);
+    position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+    background: var(--ink); color: #fff; font-size: 14px; font-weight: 500;
+    padding: 4px 9px; border-radius: 6px; white-space: nowrap; z-index: 5; pointer-events: none;
+  }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; min-height: 24px; }
+  .tag {
+    font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    background: #fef3c7; color: #92400e;
+  }
+  input[type=text] {
+    width: 100%; font: inherit; font-size: 20px; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 10px; outline: none;
+  }
+  input[type=text]:focus { border-color: var(--accent); }
+  input[type=text]:disabled { background: #fafafa; }
+  .feedback { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 15px; line-height: 1.5; }
+  .feedback.ok { background: var(--ok-bg); color: var(--ok); }
+  .feedback.bad { background: var(--bad-bg); color: var(--bad); }
+  .feedback .answer { font-weight: 600; }
+  .feedback .note { display: block; margin-top: 6px; color: var(--ink); font-size: 14px; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  button.primary, button.secondary { font: inherit; padding: 10px 18px; border-radius: 10px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+  button.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  button.secondary:hover { border-color: var(--ink); }
+  button.secondary:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Summary */
+  .big-score { font-size: 40px; font-weight: 700; margin: 8px 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 16px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+  td.wrong { color: var(--bad); }
+  td.right { color: var(--ok); }
+  .home-link { display: inline-block; margin-bottom: 12px; color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+  .home-link:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <a class="home-link" href="../index.html">&larr; All drills</a>
+
+  <!-- Screen 1: setup -->
+  <section id="screen-pick">
+    <h1>Japanese Te-form Compound Sentence Drill</h1>
+    <p class="sub">Read the English sentence and type it in romaji as one sentence, joining the parts with the te-form. Only the last verb or adjective takes the polite ending. Spaces and commas are optional.</p>
+
+    <p class="step">1 · Choose patterns</p>
+    <div id="groups-patterns"></div>
+    <p class="step" style="margin-top:18px">2 · Choose te-form types</p>
+    <div id="groups-types"></div>
+    <p class="count" style="margin:-4px 0 0">A sentence is left out if any of its te-forms is a type you switched off.</p>
+
+    <details class="section" id="sec-verbs">
+      <summary><span class="step">3 · Choose verbs</span> <span class="count" id="sum-verbs"></span></summary>
+      <div id="groups-verbs"></div>
+    </details>
+    <details class="section" id="sec-adjs">
+      <summary><span class="step">4 · Choose adjectives</span> <span class="count" id="sum-adjs"></span></summary>
+      <div id="groups-adjs"></div>
+    </details>
+    <details class="section" id="sec-nouns">
+      <summary><span class="step">5 · Choose nouns</span> <span class="count" id="sum-nouns"></span></summary>
+      <div id="groups-nouns"></div>
+    </details>
+    <p class="count">Numbers show how many sentences with your chosen patterns use each word.</p>
+
+    <label class="option"><input type="checkbox" id="gloss-opt"> Show romaji when hovering over English words</label>
+    <div class="start-row">
+      <button class="primary" id="start-btn">Start drill</button>
+      <span class="count" id="start-note" style="margin:0"></span>
+    </div>
+  </section>
+
+  <!-- Screen 2: drill -->
+  <section id="screen-drill" class="hidden">
+    <div class="topbar">
+      <span id="progress"></span>
+      <span>Score: <strong id="score"></strong></span>
+    </div>
+    <div class="label">Translate into romaji</div>
+    <div class="english" id="english"></div>
+    <div class="tags" id="tags"></div>
+    <input type="text" id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type the sentence in romaji…">
+    <div id="feedback" class="feedback hidden"></div>
+    <div class="hint" id="hint">Press Enter to check.</div>
+
+    <div class="actions">
+      <button class="secondary" id="hint-btn">Hint</button>
+      <button class="secondary" id="skip-btn">Show answer</button>
+      <button class="secondary" id="end-btn">End session</button>
+    </div>
+  </section>
+
+  <!-- Screen 3: summary -->
+  <section id="screen-summary" class="hidden">
+    <h2>Session summary</h2>
+    <div class="big-score" id="final-score"></div>
+    <div class="sub" id="final-detail"></div>
+    <div id="missed-wrap"></div>
+    <div class="actions">
+      <button class="primary" id="again-btn">Drill again</button>
+      <button class="secondary" id="retry-btn">Retry missed only</button>
+      <button class="secondary" id="pick-btn">Change selection</button>
+    </div>
+  </section>
+
+</div>
+
+<script src="sentences.js"></script>
+<script>
+// ===========================================================================
+// ANSWER MATCHING
+// ===========================================================================
+
+// "{ni|e}" → either choice, "(word)" → optional. Returns every accepted string.
+// The first result is the "model" answer (first choice, optional words kept).
+function expand(pattern) {
+  const m = pattern.match(/\{([^{}]*)\}|\(([^()]*)\)/);
+  if (!m) return [pattern.replace(/\s+/g, " ").trim()];
+  const choices = m[1] != null ? m[1].split("|") : [m[2], ""];
+  const before = pattern.slice(0, m.index), after = pattern.slice(m.index + m[0].length);
+  return choices.flatMap(c => expand(before + c + after));
+}
+
+// Spelling-tolerant form of one word: lowercase, macrons, long vowels
+// (ou/oo, ei/ee), wo→o, he→e, Kunrei spellings (si, tu, ti…), apostrophes.
+function normWord(w) {
+  return w.toLowerCase()
+    .replace(/ā/g, "aa").replace(/ī/g, "ii").replace(/ū/g, "uu")
+    .replace(/ē/g, "ee").replace(/ō/g, "ou").replace(/â/g, "aa").replace(/ô/g, "ou")
+    .replace(/[.,!?'’。、！？\-]/g, "")
+    .replace(/sy([auo])/g, "sh$1").replace(/ty([auo])/g, "ch$1").replace(/zy([auo])/g, "j$1")
+    .replace(/si/g, "shi").replace(/ti/g, "chi").replace(/tu/g, "tsu").replace(/zi/g, "ji")
+    .replace(/cch/g, "tch")
+    .replace(/ou/g, "oo").replace(/ei/g, "ee")
+    .replace(/^wo$/, "o").replace(/^he$/, "e");
+}
+function words(s) { return s.trim().split(/\s+/).filter(Boolean).map(normWord).filter(Boolean); }
+function squash(s) { return words(s).join(""); }
+
+// Drop a leading "watashi wa" / "boku wa" the model answer doesn't have
+function stripSubject(ws, model) {
+  const first2 = ws.slice(0, 2).join(" ");
+  const has = first2 === "watashi wa" || first2 === "boku wa";
+  const modelHas = model.slice(0, 2).join(" ") === first2;
+  return has && !modelHas ? ws.slice(2) : ws;
+}
+function stripSubjectSquashed(s) { return s.replace(/^(watashiwa|bokuwa)/, ""); }
+
+// Phrase units for word-order checking: each particle sticks to the word
+// before it, and no / ya / to stick to the phrase after them too, so
+// "tsukue no shita ni" stays one unit but "ashita" and "toshokan de" can swap.
+const PARTICLES = new Set(["wa", "ga", "o", "ni", "e", "de", "kara", "made", "no", "to", "ya", "mo", "ka"]);
+const LINKERS = new Set(["no", "ya", "to"]);
+function units(ws) {
+  const out = [];
+  let glueNext = false;
+  for (const w of ws) {
+    if (out.length && (PARTICLES.has(w) || glueNext)) out[out.length - 1] += " " + w;
+    else out.push(w);
+    glueNext = LINKERS.has(w);
+  }
+  return out;
+}
+function sameUnits(a, b) {
+  if (a.length !== b.length || a[a.length - 1] !== b[b.length - 1]) return false;
+  return [...a].sort().join("|") === [...b].sort().join("|");
+}
+
+// → "exact", "order" (same phrases, different order) or null
+function judge(given, accepted) {
+  const g = words(given);
+  const gSquashed = stripSubjectSquashed(g.join(""));
+  for (const a of accepted) {
+    if (gSquashed === stripSubjectSquashed(squash(a))) return "exact";
+  }
+  for (const a of accepted) {
+    const aw = words(a);
+    if (sameUnits(units(stripSubject(g, aw)), units(aw))) return "order";
+  }
+  return null;
+}
+
+// ===========================================================================
+// STATE
+// ===========================================================================
+const asList = x => [].concat(x || []);
+const uniq = arr => [...new Set(arr)];
+
+// Where each word lives: kind (verb / adj / noun) and te-form type.
+const WORD_INFO = {};
+for (const [type, g] of Object.entries(VERBS)) for (const w in g.items) WORD_INFO["v:" + w] = { kind: "verb", type };
+for (const [type, g] of Object.entries(ADJS))  for (const w in g.items) WORD_INFO["a:" + w] = { kind: "adj", type };
+for (const g of Object.values(NOUNS))           for (const w in g)       WORD_INFO["n:" + w] = { kind: "noun", type: "de" };
+function teInfo(w) {
+  const info = WORD_INFO["v:" + w] || WORD_INFO["a:" + w] || WORD_INFO["n:" + w];
+  if (!info) console.warn("Te-form word not in any list:", w);
+  return info || { kind: "?", type: "de" };
+}
+
+const ITEMS = SENTENCES.map((s, i) => {
+  const te = asList(s.te).map(w => ({ w, ...teInfo(w) }));
+  const pick = kind => te.filter(t => t.kind === kind).map(t => t.w);
+  const item = {
+    ...s, id: i, te,
+    accepted: [].concat(s.ja).flatMap(expand),
+    types: uniq(te.map(t => t.type)),
+    verbs: uniq([...pick("verb"), ...asList(s.v)]),
+    adjs:  uniq([...pick("adj"),  ...asList(s.a)]),
+    nouns: uniq([...pick("noun"), ...asList(s.n)]),
+  };
+  for (const [kind, list] of [["v", item.verbs], ["a", item.adjs], ["n", item.nouns]])
+    for (const w of list) if (!WORD_INFO[kind + ":" + w]) console.warn(`Sentence ${i}: unknown word "${w}"`);
+  return item;
+});
+
+const ALL_PATTERNS = Object.keys(PATTERNS);
+const ALL_TYPES = Object.keys(TE_TYPES);
+const ALL_VERBS = Object.values(VERBS).flatMap(g => Object.keys(g.items));
+const ALL_ADJS  = Object.values(ADJS).flatMap(g => Object.keys(g.items));
+const ALL_NOUNS = Object.values(NOUNS).flatMap(Object.keys);
+
+// Everything is saved as the keys switched OFF, so anything added to the
+// lists later starts out selected.
+const KEYS = {
+  patterns: "teDrill.offPatterns", types: "teDrill.offTypes",
+  verbs: "teDrill.offVerbs", adjs: "teDrill.offAdjs", nouns: "teDrill.offNouns",
+};
+const ALL = { patterns: ALL_PATTERNS, types: ALL_TYPES, verbs: ALL_VERBS, adjs: ALL_ADJS, nouns: ALL_NOUNS };
+const sel = {};
+for (const k in KEYS) sel[k] = loadOn(KEYS[k], ALL[k]);
+let state = null;
+
+const GLOSS_KEY = "teDrill.hoverRomaji";
+let showGloss = localStorage.getItem(GLOSS_KEY) !== "off";   // on by default
+
+function loadOn(key, all) {
+  let off = [];
+  try { off = JSON.parse(localStorage.getItem(key)) || []; } catch (_) {}
+  return new Set(all.filter(w => !off.includes(w)));
+}
+function save() {
+  try {
+    for (const k in KEYS) localStorage.setItem(KEYS[k], JSON.stringify(ALL[k].filter(w => !sel[k].has(w))));
+  } catch (_) {}
+}
+
+const patternMatch = s => sel.patterns.has(s.p);
+const typesOk = s => s.types.every(t => sel.types.has(t));
+const wordsOk = s => s.verbs.every(w => sel.verbs.has(w)) && s.adjs.every(w => sel.adjs.has(w))
+  && s.nouns.every(w => sel.nouns.has(w));
+function pool() { return ITEMS.filter(s => patternMatch(s) && typesOk(s) && wordsOk(s)); }
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function newSession(items) {
+  state = {
+    items,
+    queue: shuffle(items),
+    current: null,
+    round: 1,
+    roundSize: items.length,
+    awaitingNext: false,
+    hintShown: false,
+    correct: 0,
+    total: 0,
+    history: [],
+  };
+}
+
+// ===========================================================================
+// UI
+// ===========================================================================
+const $ = id => document.getElementById(id);
+
+function show(screen) {
+  for (const s of ["pick", "drill", "summary"]) {
+    $("screen-" + s).classList.toggle("hidden", s !== screen);
+  }
+}
+
+// Each picker: a set of selected keys, its groups, and how many sentences use a key.
+const wordEntries = items => Object.entries(items).map(([k, m]) => [k, `${k} — ${m}`]);
+const PICKERS = [
+  { id: "patterns", set: () => sel.patterns,
+    groups: [["Patterns", Object.entries(PATTERNS)]],
+    uses: k => ITEMS.filter(s => s.p === k).length },
+  { id: "types", set: () => sel.types,
+    groups: [["Verbs", Object.entries(TE_TYPES).filter(([k]) => VERBS[k])],
+             ["Adjectives & nouns", Object.entries(TE_TYPES).filter(([k]) => !VERBS[k])]],
+    uses: k => ITEMS.filter(s => patternMatch(s) && s.types.includes(k)).length },
+  { id: "verbs", set: () => sel.verbs,
+    groups: Object.values(VERBS).map(g => [g.title, wordEntries(g.items)]),
+    uses: k => ITEMS.filter(s => patternMatch(s) && s.verbs.includes(k)).length },
+  { id: "adjs", set: () => sel.adjs,
+    groups: Object.values(ADJS).map(g => [g.title, wordEntries(g.items)]),
+    uses: k => ITEMS.filter(s => patternMatch(s) && s.adjs.includes(k)).length },
+  { id: "nouns", set: () => sel.nouns,
+    groups: Object.entries(NOUNS).map(([t, items]) => [t, wordEntries(items)]),
+    uses: k => ITEMS.filter(s => patternMatch(s) && s.nouns.includes(k)).length },
+];
+const countEls = [];   // [picker, key, <small>, <label>]
+
+// Built once; refresh() only updates numbers, so open sections stay open.
+function renderPicker() {
+  for (const picker of PICKERS) {
+    const wrap = $("groups-" + picker.id);
+    wrap.innerHTML = "";
+    for (const [title, entries] of picker.groups) {
+      const box = document.createElement("div");
+      box.className = "group";
+      const head = document.createElement("div");
+      head.className = "group-head";
+      const h = document.createElement("h3");
+      h.textContent = title;
+      const links = document.createElement("span");
+      links.className = "link-btns";
+      const boxes = [];
+      const setAll = on => {
+        entries.forEach(([k]) => on ? picker.set().add(k) : picker.set().delete(k));
+        boxes.forEach(cb => cb.checked = on);
+        onChange();
+      };
+      const all = document.createElement("button");
+      all.textContent = "All";
+      all.onclick = () => setAll(true);
+      const none = document.createElement("button");
+      none.textContent = "None";
+      none.onclick = () => setAll(false);
+      links.append(all, none);
+      head.append(h, links);
+
+      const grid = document.createElement("div");
+      grid.className = "grid";
+      for (const [k, text] of entries) {
+        const label = document.createElement("label");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = picker.set().has(k);
+        cb.onchange = () => { cb.checked ? picker.set().add(k) : picker.set().delete(k); onChange(); };
+        boxes.push(cb);
+        const name = document.createElement("span");
+        name.textContent = text;
+        const n = document.createElement("small");
+        label.append(cb, name, n);
+        grid.appendChild(label);
+        countEls.push([picker, k, n, label]);
+      }
+      box.append(head, grid);
+      wrap.appendChild(box);
+    }
+  }
+  refresh();
+}
+
+function refresh() {
+  for (const [picker, k, n, label] of countEls) {
+    const c = picker.uses(k);
+    n.textContent = c;
+    label.classList.toggle("unused", c === 0);
+  }
+  for (const k of ["verbs", "adjs", "nouns"])
+    $("sum-" + k).textContent = `${sel[k].size} of ${ALL[k].length} selected`;
+
+  const n = pool().length;
+  const note = $("start-note");
+  if (n) note.textContent = `${n} sentence${n === 1 ? "" : "s"} selected.`;
+  else if (sel.patterns.size === 0) note.textContent = "Pick at least one pattern.";
+  else if (sel.types.size === 0) note.textContent = "Pick at least one te-form type.";
+  else note.textContent = "No sentences use only the selected types and words. Tick more.";
+  note.classList.toggle("warn", n === 0);
+  $("start-btn").disabled = n === 0;
+}
+
+function onChange() { save(); refresh(); }
+
+function start(items) {
+  if (!items.length) return;
+  newSession(items);
+  show("drill");
+  next();
+}
+
+function next() {
+  if (state.queue.length === 0) {
+    const q = shuffle(state.items);
+    if (q.length > 1 && q[0] === state.current) [q[0], q[1]] = [q[1], q[0]];
+    state.queue = q;
+    state.round++;
+  }
+  state.current = state.queue.shift();
+  render();
+}
+
+function render() {
+  const s = state.current;
+  const done = state.roundSize - state.queue.length;
+  $("progress").textContent =
+    (state.round > 1 ? `Round ${state.round} · ` : "") + `${done} / ${state.roundSize}`;
+  $("score").textContent = `${state.correct} / ${state.total}`;
+  renderEnglish(s);
+  $("tags").innerHTML = "";
+  state.hintShown = false;
+
+  const input = $("answer");
+  input.value = "";
+  input.disabled = false;
+  input.focus();
+  $("feedback").className = "feedback hidden";
+  $("hint").textContent = "Press Enter to check.";
+  $("hint-btn").disabled = false;
+  $("skip-btn").disabled = false;
+  state.awaitingNext = false;
+}
+
+// Wrap known English words/phrases in hoverable spans (longest phrase first).
+function renderEnglish(s) {
+  const el = $("english");
+  el.textContent = "";
+  if (!showGloss) { el.textContent = s.en; return; }
+  const dict = {};
+  for (const [k, v] of Object.entries({ ...GLOSS, ...(s.gloss || {}) })) dict[k.toLowerCase()] = v;
+  const keys = Object.keys(dict).sort((a, b) => b.length - a.length)
+    .map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp(`\\b(${keys.join("|")})\\b`, "gi");
+  let last = 0, m;
+  while ((m = re.exec(s.en))) {
+    el.append(s.en.slice(last, m.index));
+    last = m.index + m[0].length;
+    const romaji = dict[m[0].toLowerCase()];
+    if (romaji == null) { el.append(m[0]); continue; }   // switched off for this sentence
+    const span = document.createElement("span");
+    span.className = "gw";
+    span.onclick = () => {};        // lets touch screens show the tooltip on tap
+    span.dataset.romaji = romaji;
+    span.textContent = m[0];
+    el.append(span);
+  }
+  el.append(s.en.slice(last));
+}
+
+function showHint() {
+  if (state.awaitingNext || state.hintShown) return;
+  state.hintShown = true;
+  // Pattern, then each word that goes into te-form with its rule.
+  const wrap = $("tags");
+  const s = state.current;
+  const chips = [PATTERNS[s.p], ...s.te.map(t => `${t.w}: ${TE_TYPES[t.type]}`)];
+  for (const text of chips) {
+    const span = document.createElement("span");
+    span.className = "tag";
+    span.textContent = text;
+    wrap.appendChild(span);
+  }
+  $("hint-btn").disabled = true;
+  $("answer").focus();
+}
+
+function finish(given) {
+  const s = state.current;
+  const verdict = given ? judge(given, s.accepted) : null;
+  const ok = verdict !== null;
+  const model = s.accepted[0];
+
+  state.total++;
+  if (ok) state.correct++;
+  state.history.push({ item: s, given: given || "(skipped)", ok });
+
+  const fb = $("feedback");
+  fb.className = "feedback " + (ok ? "ok" : "bad");
+  fb.innerHTML = "";
+  const head = document.createElement("span");
+  head.textContent = ok
+    ? (verdict === "order" ? "✅ Correct (different word order). Model answer: " : "✅ Correct: ")
+    : (given ? "❌ Not quite. Correct answer: " : "Answer: ");
+  const ans = document.createElement("span");
+  ans.className = "answer";
+  ans.textContent = model;
+  fb.append(head, ans);
+
+  const others = [...new Set(s.accepted.slice(1))];
+  if (others.length) {
+    const also = document.createElement("span");
+    also.className = "note";
+    also.textContent = "Also accepted: " + others.slice(0, 4).join(" · ") + (others.length > 4 ? " …" : "");
+    fb.appendChild(also);
+  }
+  if (s.note) {
+    const note = document.createElement("span");
+    note.className = "note";
+    note.textContent = "💡 " + s.note;
+    fb.appendChild(note);
+  }
+
+  $("answer").disabled = true;
+  $("hint-btn").disabled = true;
+  $("skip-btn").disabled = true;
+  $("score").textContent = `${state.correct} / ${state.total}`;
+  $("hint").textContent = "Press Enter to continue.";
+  state.awaitingNext = true;
+}
+
+function check() {
+  const given = $("answer").value.trim();
+  if (given) finish(given);
+}
+
+function endSession() {
+  show("summary");
+  const { correct, total, history } = state;
+  $("final-score").textContent = `${correct} / ${total}`;
+  const pct = total ? Math.round((correct / total) * 100) : 0;
+  $("final-detail").textContent = total ? `${pct}% correct.` : "No answers yet.";
+
+  const missed = history.filter(h => !h.ok);
+  $("retry-btn").classList.toggle("hidden", missed.length === 0);
+  const wrap = $("missed-wrap");
+  wrap.innerHTML = "";
+  if (total && missed.length === 0) {
+    const p = document.createElement("p");
+    p.textContent = "No mistakes — perfect run! 🎉";
+    wrap.appendChild(p);
+    return;
+  }
+  if (!missed.length) return;
+
+  const h = document.createElement("h2");
+  h.textContent = "What you missed";
+  const table = document.createElement("table");
+  table.innerHTML = "<thead><tr><th>English</th><th>You typed</th><th>Correct</th></tr></thead>";
+  const tbody = document.createElement("tbody");
+  for (const m of missed) {
+    const tr = document.createElement("tr");
+    for (const [text, cls] of [[m.item.en, ""], [m.given, "wrong"], [m.item.accepted[0], "right"]]) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      if (cls) td.className = cls;
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  wrap.append(h, table);
+}
+
+function missedItems() {
+  const ids = new Set(state.history.filter(h => !h.ok).map(h => h.item.id));
+  return ITEMS.filter(s => ids.has(s.id));
+}
+
+// ===========================================================================
+// EVENTS
+// ===========================================================================
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if ($("screen-drill").classList.contains("hidden")) return;
+  e.preventDefault();
+  if (state.awaitingNext) next();
+  else check();
+});
+
+$("hint-btn").onclick = showHint;
+$("skip-btn").onclick = () => { if (!state.awaitingNext) finish(""); };
+$("end-btn").onclick = endSession;
+$("again-btn").onclick = () => start(pool());
+$("retry-btn").onclick = () => start(missedItems());
+$("pick-btn").onclick = () => { show("pick"); refresh(); };
+$("start-btn").onclick = () => start(pool());
+
+$("gloss-opt").checked = showGloss;
+$("gloss-opt").onchange = e => {
+  showGloss = e.target.checked;
+  try { localStorage.setItem(GLOSS_KEY, showGloss ? "on" : "off"); } catch (_) {}
+};
+
+renderPicker();
+show("pick");
+</script>
+</body>
+</html>
