@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Japanese Verb Form Drill</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --muted: #6b7280;
+    --line: #e5e1d8;
+    --accent: #b4432f;
+    --ok: #1f7a4d;
+    --ok-bg: #e7f5ee;
+    --bad: #b42318;
+    --bad-bg: #fdeceb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 24px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 32px;
+    width: 100%;
+    max-width: 620px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  h3 { font-size: 14px; margin: 0; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  p.sub { color: var(--muted); margin: 0 0 24px; }
+  .hidden { display: none !important; }
+
+  /* Setup: verb picker */
+  .step { font-size: 13px; font-weight: 600; color: var(--accent); margin: 0 0 10px; }
+  .verb-group { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .verb-group-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .link-btns button {
+    background: none; border: none; color: var(--accent); cursor: pointer;
+    font: inherit; font-size: 13px; padding: 0 0 0 10px;
+  }
+  .verb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 6px 12px; }
+  .verb-grid label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; font-size: 15px; }
+  .verb-grid label small { color: var(--muted); font-size: 12px; }
+  .verb-count { font-size: 13px; color: var(--muted); margin: 4px 0 24px; }
+  .verb-count.warn { color: var(--bad); }
+
+  /* Setup: set picker */
+  .sets { display: grid; gap: 12px; }
+  .set-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 16px;
+    transition: border-color .15s, background .15s;
+  }
+  .set-card.selected { border-color: var(--accent); background: #fdf8f6; }
+  .set-head { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .set-head span { margin-left: auto; color: var(--muted); font-size: 13px; }
+  .form-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 4px 16px;
+    margin: 8px 0 0 26px;
+  }
+  .form-list label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; font-size: 14px; }
+  .start-row { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Drill */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .form-label {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .form-name { font-size: 24px; font-weight: 600; margin-bottom: 24px; }
+  .prompt { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .verb { font-size: 30px; font-weight: 600; }
+  .verb-meta { color: var(--muted); font-size: 14px; }
+  .tag {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+  .tag.casual { background: #eef2ff; color: #3730a3; }
+  .tag.polite { background: #fef3c7; color: #92400e; }
+  input[type=text] {
+    width: 100%;
+    font: inherit;
+    font-size: 20px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    outline: none;
+  }
+  input[type=text]:focus { border-color: var(--accent); }
+  input[type=text]:disabled { background: #fafafa; }
+  .feedback { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 15px; }
+  .feedback.ok { background: var(--ok-bg); color: var(--ok); }
+  .feedback.bad { background: var(--bad-bg); color: var(--bad); }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  button.primary, button.secondary { font: inherit; padding: 10px 18px; border-radius: 10px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+  button.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  button.secondary:hover { border-color: var(--ink); }
+
+  /* Summary */
+  .big-score { font-size: 40px; font-weight: 700; margin: 8px 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 16px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+  td.wrong { color: var(--bad); }
+  td.right { color: var(--ok); }
+  .home-link { display: inline-block; margin-bottom: 12px; color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+  .home-link:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <a class="home-link" href="../index.html">&larr; All drills</a>
+
+  <!-- Screen 1: setup (pick verbs, then a set) -->
+  <section id="screen-pick">
+    <h1>Japanese Verb Form Drill</h1>
+    <p class="sub">Choose your verbs, then pick a set. Type each answer in romaji.</p>
+
+    <p class="step">1 · Choose verbs</p>
+    <div id="verb-groups"></div>
+    <div class="verb-count" id="verb-count"></div>
+
+    <p class="step">2 · Choose one or more sets</p>
+    <div class="sets" id="set-list"></div>
+    <div class="start-row">
+      <button class="primary" id="start-btn">Start drill</button>
+      <span class="verb-count" id="start-note" style="margin:0"></span>
+    </div>
+  </section>
+
+  <!-- Screen 2: drill -->
+  <section id="screen-drill" class="hidden">
+    <div class="topbar">
+      <span id="set-indicator"></span>
+      <span>Score: <strong id="score"></strong></span>
+    </div>
+    <div class="form-label">Form</div>
+    <div class="form-name" id="form-name"></div>
+
+    <div class="prompt">
+      <span class="verb" id="verb"></span>
+      <span class="verb-meta" id="verb-meta"></span>
+      <span class="tag" id="register"></span>
+    </div>
+    <input type="text" id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type the form in romaji…">
+    <div id="feedback" class="feedback hidden"></div>
+    <div class="hint" id="hint">Press Enter to check.</div>
+
+    <div class="actions">
+      <button class="secondary" id="end-btn">End session</button>
+    </div>
+  </section>
+
+  <!-- Screen 3: summary -->
+  <section id="screen-summary" class="hidden">
+    <h2>Session summary</h2>
+    <div class="big-score" id="final-score"></div>
+    <div class="sub" id="final-detail"></div>
+    <div id="missed-wrap"></div>
+    <div class="actions">
+      <button class="primary" id="again-btn">Drill this set again</button>
+      <button class="secondary" id="pick-btn">Change verbs / set</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// ===== ENGINE START =========================================================
+// VERB LIST
+// To add a verb: one line with its dictionary form (romaji), type and meaning.
+// Optional overrides for irregular spots: te (te-form), e.g. iku → "itte".
+// ============================================================================
+const VERB_LIST = [
+  // Ichidan (る-verbs)
+  { dict: "taberu",  type: "ichidan", meaning: "to eat" },
+  { dict: "miru",    type: "ichidan", meaning: "to see / watch" },
+  { dict: "neru",    type: "ichidan", meaning: "to sleep" },
+  { dict: "okiru",   type: "ichidan", meaning: "to wake up" },
+  { dict: "oshieru", type: "ichidan", meaning: "to teach" },
+  { dict: "deru",    type: "ichidan", meaning: "to go out / leave" },
+  { dict: "akeru",   type: "ichidan", meaning: "to open" },
+  { dict: "wasureru",type: "ichidan", meaning: "to forget" },
+
+  // Godan (う-verbs)
+  { dict: "nomu",    type: "godan", meaning: "to drink" },
+  { dict: "kaku",    type: "godan", meaning: "to write" },
+  { dict: "iku",     type: "godan", meaning: "to go", te: "itte" },
+  { dict: "hanasu",  type: "godan", meaning: "to speak" },
+  { dict: "matsu",   type: "godan", meaning: "to wait" },
+  { dict: "kau",     type: "godan", meaning: "to buy" },
+  { dict: "yomu",    type: "godan", meaning: "to read" },
+  { dict: "asobu",   type: "godan", meaning: "to play" },
+  { dict: "oyogu",   type: "godan", meaning: "to swim" },
+  { dict: "shinu",   type: "godan", meaning: "to die" },
+  { dict: "kaeru",   type: "godan", meaning: "to return home" },
+  { dict: "toru",    type: "godan", meaning: "to take" },
+
+  // Irregular: suru, kuru and suru compounds (any "<word> suru" works)
+  { dict: "suru",          type: "irregular", meaning: "to do" },
+  { dict: "kuru",          type: "irregular", meaning: "to come" },
+  { dict: "benkyou suru",  type: "irregular", meaning: "to study" },
+  { dict: "ryouri suru",   type: "irregular", meaning: "to cook" },
+  { dict: "sanpo suru",    type: "irregular", meaning: "to take a walk" },
+  { dict: "sentaku suru",  type: "irregular", meaning: "to do laundry" },
+  { dict: "denwa suru",    type: "irregular", meaning: "to make a phone call" },
+];
+
+// The verbs ticked the first time the page is opened.
+const DEFAULT_VERBS = ["taberu", "nomu", "kaku"];
+
+const FORM_LABELS = {
+  te:          "Te-form (connective)",
+  request:     "Request",
+  negative:    "Negative",
+  negRequest:  "Negative request",
+  teiru:       "Progressive / state",
+  tara:        "(If/once it is done) conditional (certain to happen)",
+  volitional:  "Volitional (let's)",
+  ba:          "(If and only if) conditional",
+  tai:         "Want to",
+  potential:   "Potential (can)",
+  temoii:      "Te mo ii (permission)",
+  obligation:  "Obligation (must)",
+  temiru:      "Try",
+  teshimau:    "Completely / regret",
+  nagara:      "Nagara (while)",
+  tari:        "Tari… tari (things like)",
+  passive:     "Passive",
+  causative:   "Causative",
+  causPassive: "Causative-passive",
+  command:     "Command",
+  past:        "Past",
+  pastNeg:     "Past negative",
+};
+
+const SETS = {
+  1: ["te", "request", "negative", "negRequest", "teiru"],
+  2: ["tara", "volitional", "ba", "tai", "potential"],
+  3: ["temoii", "obligation", "temiru", "teshimau", "nagara"],
+  4: ["tari", "passive", "causative", "causPassive", "command"],
+  5: ["past", "pastNeg"],
+};
+
+// ----------------------------------------------------------------------------
+// CONJUGATION ENGINE
+// Every verb is reduced to a few building blocks, then all 20 forms are
+// assembled from those blocks the same way for ichidan and godan.
+//   A = negative stem (nom-a)     I = masu stem (nom-i)
+//   E = e-stem (nom-e)            O = volitional stem (nom-o)
+//   TE = te-form (nonde)          TA = past (nonda)
+// ----------------------------------------------------------------------------
+const GODAN_ROWS = {
+  //       A       I       E      O      te-form ending
+  u:   ["wa",  "i",   "e",  "o",  "tte"],
+  ku:  ["ka",  "ki",  "ke", "ko", "ite"],
+  gu:  ["ga",  "gi",  "ge", "go", "ide"],
+  su:  ["sa",  "shi", "se", "so", "shite"],
+  tsu: ["ta",  "chi", "te", "to", "tte"],
+  nu:  ["na",  "ni",  "ne", "no", "nde"],
+  bu:  ["ba",  "bi",  "be", "bo", "nde"],
+  mu:  ["ma",  "mi",  "me", "mo", "nde"],
+  ru:  ["ra",  "ri",  "re", "ro", "tte"],
+};
+
+function godanEnding(dict) {
+  if (dict.endsWith("tsu")) return "tsu";
+  const two = dict.slice(-2);
+  if (GODAN_ROWS[two]) return two;
+  return "u";
+}
+
+function teToTa(te) { return te.replace(/te$/, "ta").replace(/de$/, "da"); }
+function teToChau(te) { return te.replace(/te$/, "chau").replace(/de$/, "jau"); }
+
+// Returns { formKey: { casual: [answers…], polite: [answers…] | null } }
+// The first answer in each list is the one shown as "correct";
+// any others are also accepted.
+function conjugate(verb) {
+  let A, I, E, O, TE, potential, passive, causative, causPassiveAlt, command;
+
+  if (verb.type === "irregular") {
+    // suru, kuru and compounds like "benkyou suru": keep the word in front
+    const isKuru = verb.dict.endsWith("kuru");
+    const p = verb.dict.slice(0, -4);             // "benkyou " / ""
+    if (isKuru) {
+      A = p + "ko"; I = p + "ki"; E = p + "kure"; O = p + "koyo";
+      TE = p + "kite";
+      potential = passive = p + "korare";         // korareru
+      causative = p + "kosase";
+      command   = p + "koi";
+    } else {
+      A = I = p + "shi"; E = p + "sure"; O = p + "shiyo";
+      TE = p + "shite";
+      potential = p + "deki";                     // dekiru (its own verb)
+      passive   = p + "sare";
+      causative = p + "sase";
+      command   = [p + "shiro", p + "seyo"];
+    }
+    causPassiveAlt = null;
+  } else if (verb.type === "ichidan") {
+    const s = verb.dict.slice(0, -2);           // tabe-ru → tabe
+    A = I = s;
+    O = s + "yo";
+    TE = s + "te";
+    potential = s + "rare";                       // taberare-ru
+    passive   = s + "rare";
+    causative = s + "sase";
+    causPassiveAlt = null;
+    command   = s + "ro";
+    E = s + "re";                                 // tabere-ba
+  } else {
+    const end = godanEnding(verb.dict);
+    const root = verb.dict.slice(0, -end.length);
+    const [a, i, e, o, te] = GODAN_ROWS[end];
+    A = root + a; I = root + i; E = root + e; O = root + o;
+    TE = verb.te || root + te;
+    potential = E;                                // nome-ru
+    passive   = A + "re";                         // nomare-ru
+    causative = A + "se";                         // nomase-ru
+    // Short causative-passive (nomasareru) — not used for -su verbs
+    causPassiveAlt = end === "su" ? null : A + "sare";
+    command   = E;                                // nome
+  }
+
+  const TA = teToTa(TE);
+  const f = (casual, polite) => ({
+    casual: [].concat(casual),
+    polite: polite == null ? null : [].concat(polite),
+  });
+
+  return {
+    te:          f(TE, null),
+    request:     f(TE, TE + " kudasai"),
+    negative:    f(A + "nai", I + "masen"),
+    negRequest:  f(A + "naide", A + "naide kudasai"),
+    teiru:       f(TE + " iru", TE + " imasu"),
+    tara:        f(TA + "ra", I + "mashitara"),
+    volitional:  f(O + "u", I + "mashou"),
+    ba:          f(E + "ba", null),
+    tai:         f(I + "tai", I + "tai desu"),
+    potential:   f(potential + "ru", potential + "masu"),
+    temoii:      f(TE + " mo ii", TE + " mo ii desu"),
+    obligation:  f(A + "nakya", A + "nakereba narimasen"),
+    temiru:      f(TE + " miru", TE + " mimasu"),
+    teshimau:    f(teToChau(TE), TE + " shimaimasu"),
+    nagara:      f(I + "nagara", null),
+    tari:        f(TA + "ri suru", TA + "ri shimasu"),
+    passive:     f(passive + "ru", passive + "masu"),
+    causative:   f(causative + "ru", causative + "masu"),
+    causPassive: f(
+      [causative + "rareru"].concat(causPassiveAlt ? [causPassiveAlt + "ru"] : []),
+      [causative + "raremasu"].concat(causPassiveAlt ? [causPassiveAlt + "masu"] : [])
+    ),
+    command:     f(command, I + "nasai"),
+    past:        f(TA, I + "mashita"),
+    pastNeg:     f(A + "nakatta", I + "masen deshita"),
+  };
+}
+
+// Lowercase, drop spaces/punctuation, accept macrons and cch/tch spellings,
+// so "Tabete  Iru." == "tabeteiru" and "tabeyō" == "tabeyou".
+function normalize(s) {
+  return s.toLowerCase()
+    .replace(/ā/g, "aa").replace(/ī/g, "ii").replace(/ū/g, "uu")
+    .replace(/ē/g, "ee").replace(/ō/g, "ou")
+    .replace(/cch/g, "tch")
+    .replace(/[\s.!?'’。！？-]/g, "");
+}
+// ===== ENGINE END ===========================================================
+
+// ---------------------------------------------------------------------------
+// STATE
+// ---------------------------------------------------------------------------
+const VERBS = Object.fromEntries(VERB_LIST.map(v => [v.dict, v]));
+const CONJ  = Object.fromEntries(VERB_LIST.map(v => [v.dict, conjugate(v)]));
+const STORAGE_KEY = "drill.selectedVerbs";
+const SETS_STORAGE_KEY = "drill.selectedSets";    // older saves: whole sets
+const FORMS_STORAGE_KEY = "drill.selectedForms";
+
+let selectedVerbs = loadSaved(STORAGE_KEY, d => !!VERBS[d], DEFAULT_VERBS);
+// Individual forms the user ticked. If only an older whole-set save exists,
+// start from all forms of those sets.
+const oldSets = loadSaved(SETS_STORAGE_KEY, n => !!SETS[n], ["1"]);
+let selectedForms = loadSaved(FORMS_STORAGE_KEY, k => !!FORM_LABELS[k],
+  [...oldSets].flatMap(n => SETS[n]));
+let state = null;
+
+function loadSaved(key, isValid, fallback) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(saved)) {
+      const valid = saved.map(String).filter(isValid);
+      if (valid.length) return new Set(valid);
+    }
+  } catch (_) {}
+  return new Set(fallback);
+}
+function saveSelection() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...selectedVerbs]));
+    localStorage.setItem(FORMS_STORAGE_KEY, JSON.stringify([...selectedForms]));
+  } catch (_) {}
+}
+
+// Sets that have at least one ticked form, in numeric order, e.g. ["1", "3"]
+function chosenSets() {
+  return Object.keys(SETS).filter(n => SETS[n].some(k => selectedForms.has(k)));
+}
+// Ticked forms in set order
+function chosenForms() {
+  return Object.values(SETS).flat().filter(k => selectedForms.has(k));
+}
+function setsLabel(sets) {
+  return (sets.length === 1 ? "Set " : "Sets ") + sets.join(" + ");
+}
+
+function newSession() {
+  const sets = chosenSets();
+  state = {
+    sets,
+    forms: chosenForms(),
+    verbs: VERB_LIST.map(v => v.dict).filter(d => selectedVerbs.has(d)),
+    queue: [],
+    lastForm: null,
+    formKey: null,
+    prompts: [],
+    promptIdx: 0,
+    awaitingNext: false,
+    correct: 0,
+    total: 0,
+    history: [],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// HELPERS
+// ---------------------------------------------------------------------------
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function nextForm() {
+  if (state.queue.length === 0) {
+    const q = shuffle(state.forms);
+    if (q.length > 1 && q[0] === state.lastForm) [q[0], q[1]] = [q[1], q[0]];
+    state.queue = q;
+  }
+  state.formKey = state.queue.shift();
+  state.lastForm = state.formKey;
+
+  // Every verb × casual/polite for this form (skip missing polite), fully shuffled
+  const prompts = [];
+  for (const verb of state.verbs) {
+    const { casual, polite } = CONJ[verb][state.formKey];
+    prompts.push({ verb, register: "casual", answers: casual });
+    if (polite) prompts.push({ verb, register: "polite", answers: polite });
+  }
+  state.prompts = shuffle(prompts);
+  state.promptIdx = 0;
+}
+
+// ---------------------------------------------------------------------------
+// UI
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+
+function show(screen) {
+  for (const s of ["pick", "drill", "summary"]) {
+    $("screen-" + s).classList.toggle("hidden", s !== screen);
+  }
+}
+
+function renderVerbPicker() {
+  const wrap = $("verb-groups");
+  wrap.innerHTML = "";
+  const groups = [
+    ["ichidan", "Ichidan (る-verbs)"],
+    ["godan", "Godan (う-verbs)"],
+    ["irregular", "Irregular (suru / kuru)"],
+  ];
+  for (const [type, title] of groups) {
+    const verbs = VERB_LIST.filter(v => v.type === type);
+    const box = document.createElement("div");
+    box.className = "verb-group";
+
+    const head = document.createElement("div");
+    head.className = "verb-group-head";
+    const h = document.createElement("h3");
+    h.textContent = title;
+    const links = document.createElement("span");
+    links.className = "link-btns";
+    const all = document.createElement("button");
+    all.textContent = "All";
+    all.onclick = () => { verbs.forEach(v => selectedVerbs.add(v.dict)); onSelectionChange(); };
+    const none = document.createElement("button");
+    none.textContent = "None";
+    none.onclick = () => { verbs.forEach(v => selectedVerbs.delete(v.dict)); onSelectionChange(); };
+    links.append(all, none);
+    head.append(h, links);
+
+    const grid = document.createElement("div");
+    grid.className = "verb-grid";
+    for (const v of verbs) {
+      const label = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = selectedVerbs.has(v.dict);
+      cb.onchange = () => {
+        cb.checked ? selectedVerbs.add(v.dict) : selectedVerbs.delete(v.dict);
+        onSelectionChange();
+      };
+      const name = document.createElement("span");
+      name.textContent = v.dict;
+      const meaning = document.createElement("small");
+      meaning.textContent = v.meaning;
+      label.append(cb, name, meaning);
+      grid.appendChild(label);
+    }
+    box.append(head, grid);
+    wrap.appendChild(box);
+  }
+  updateCounts();
+}
+
+function onSelectionChange() {
+  saveSelection();
+  renderVerbPicker();
+  renderSetList();
+}
+
+function updateCounts() {
+  const n = selectedVerbs.size;
+  const el = $("verb-count");
+  el.textContent = n === 0
+    ? "Pick at least one verb to start."
+    : `${n} verb${n === 1 ? "" : "s"} selected.`;
+  el.classList.toggle("warn", n === 0);
+
+  const sets = chosenSets();
+  const note = $("start-note");
+  if (sets.length === 0) {
+    note.textContent = "Pick at least one form.";
+  } else {
+    const forms = chosenForms().length;
+    note.textContent = `${setsLabel(sets)} · ${forms} form${forms === 1 ? "" : "s"}`;
+  }
+  note.classList.toggle("warn", sets.length === 0);
+  $("start-btn").disabled = n === 0 || sets.length === 0;
+}
+
+function renderSetList() {
+  const wrap = $("set-list");
+  wrap.innerHTML = "";
+  for (const num of Object.keys(SETS)) {
+    const forms = SETS[num];
+    const ticked = forms.filter(k => selectedForms.has(k)).length;
+
+    const card = document.createElement("div");
+    card.className = "set-card" + (ticked ? " selected" : "");
+
+    // Set header: ticks / unticks every form in the set
+    const head = document.createElement("label");
+    head.className = "set-head";
+    const setCb = document.createElement("input");
+    setCb.type = "checkbox";
+    setCb.checked = ticked === forms.length;
+    setCb.indeterminate = ticked > 0 && ticked < forms.length;
+    setCb.onchange = () => {
+      forms.forEach(k => setCb.checked ? selectedForms.add(k) : selectedForms.delete(k));
+      onSelectionChange();
+    };
+    const title = document.createElement("strong");
+    title.textContent = "Set " + num;
+    const count = document.createElement("span");
+    count.textContent = `${ticked} / ${forms.length}`;
+    head.append(setCb, title, count);
+
+    // One checkbox per form
+    const list = document.createElement("div");
+    list.className = "form-list";
+    for (const k of forms) {
+      const row = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = selectedForms.has(k);
+      cb.onchange = () => {
+        cb.checked ? selectedForms.add(k) : selectedForms.delete(k);
+        onSelectionChange();
+      };
+      const name = document.createElement("span");
+      name.textContent = FORM_LABELS[k];
+      row.append(cb, name);
+      list.appendChild(row);
+    }
+
+    card.append(head, list);
+    wrap.appendChild(card);
+  }
+  updateCounts();
+}
+
+function startDrill() {
+  if (selectedVerbs.size === 0 || selectedForms.size === 0) return;
+  newSession();
+  nextForm();
+  show("drill");
+  renderPrompt();
+}
+
+function renderPrompt() {
+  const p = state.prompts[state.promptIdx];
+  const v = VERBS[p.verb];
+  $("set-indicator").textContent =
+    `${setsLabel(state.sets)} · ${state.promptIdx + 1} / ${state.prompts.length}`;
+  $("score").textContent = `${state.correct} / ${state.total}`;
+  $("form-name").textContent = FORM_LABELS[state.formKey];
+  $("verb").textContent = p.verb;
+  $("verb-meta").textContent = `${v.meaning} · ${v.type}`;
+  const tag = $("register");
+  tag.textContent = p.register;
+  tag.className = "tag " + p.register;
+
+  const input = $("answer");
+  input.value = "";
+  input.disabled = false;
+  input.focus();
+  $("feedback").className = "feedback hidden";
+  $("hint").textContent = "Press Enter to check.";
+  state.awaitingNext = false;
+}
+
+function checkAnswer() {
+  const input = $("answer");
+  const given = input.value.trim();
+  if (!given) return;
+
+  const p = state.prompts[state.promptIdx];
+  const ok = p.answers.some(a => normalize(a) === normalize(given));
+  const expected = p.answers[0];
+  const also = p.answers.slice(1);
+
+  state.total++;
+  if (ok) state.correct++;
+  state.history.push({
+    formKey: state.formKey, verb: p.verb, register: p.register,
+    given, expected, ok,
+  });
+
+  const fb = $("feedback");
+  fb.className = "feedback " + (ok ? "ok" : "bad");
+  let msg = ok ? `✅ Correct: ${expected}` : `❌ Not quite. Correct answer: ${expected}`;
+  if (also.length) msg += `  (also accepted: ${also.join(", ")})`;
+  fb.textContent = msg;
+
+  input.disabled = true;
+  $("score").textContent = `${state.correct} / ${state.total}`;
+  const lastOfForm = state.promptIdx === state.prompts.length - 1;
+  $("hint").textContent = lastOfForm ? "Press Enter for the next form." : "Press Enter to continue.";
+  state.awaitingNext = true;
+}
+
+function advance() {
+  state.promptIdx++;
+  if (state.promptIdx >= state.prompts.length) nextForm();
+  renderPrompt();
+}
+
+function endSession() {
+  show("summary");
+  const { correct, total, history } = state;
+  $("final-score").textContent = `${correct} / ${total}`;
+  const pct = total ? Math.round((correct / total) * 100) : 0;
+  $("final-detail").textContent = total
+    ? `${pct}% correct in ${setsLabel(state.sets)} with ${state.verbs.length} verb${state.verbs.length === 1 ? "" : "s"}.`
+    : `No answers yet in ${setsLabel(state.sets)}.`;
+
+  const missed = history.filter(h => !h.ok);
+  const wrap = $("missed-wrap");
+  wrap.innerHTML = "";
+  if (total && missed.length === 0) {
+    const p = document.createElement("p");
+    p.textContent = "No mistakes — perfect run! 🎉";
+    wrap.appendChild(p);
+    return;
+  }
+  if (missed.length === 0) return;
+
+  const h = document.createElement("h2");
+  h.textContent = "What you missed";
+  const table = document.createElement("table");
+  table.innerHTML =
+    "<thead><tr><th>Form</th><th>Verb</th><th>You typed</th><th>Correct</th></tr></thead>";
+  const tbody = document.createElement("tbody");
+  for (const m of missed) {
+    const tr = document.createElement("tr");
+    const cells = [
+      [FORM_LABELS[m.formKey], ""],
+      [`${m.verb} (${m.register})`, ""],
+      [m.given, "wrong"],
+      [m.expected, "right"],
+    ];
+    for (const [text, cls] of cells) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      if (cls) td.className = cls;
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  wrap.append(h, table);
+}
+
+// ---------------------------------------------------------------------------
+// EVENTS
+// ---------------------------------------------------------------------------
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if ($("screen-drill").classList.contains("hidden")) return;
+  e.preventDefault();
+  if (state.awaitingNext) advance();
+  else checkAnswer();
+});
+
+$("end-btn").onclick = endSession;
+$("again-btn").onclick = startDrill;
+$("pick-btn").onclick = () => { show("pick"); renderVerbPicker(); renderSetList(); };
+$("start-btn").onclick = startDrill;
+
+renderVerbPicker();
+renderSetList();
+show("pick");
+</script>
+</body>
+</html>
