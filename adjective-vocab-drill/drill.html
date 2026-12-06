@@ -63,7 +63,7 @@
   .set-head span { margin-left: auto; color: var(--muted); font-size: 13px; }
   .item-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
     gap: 4px 16px;
     margin: 8px 0 0 26px;
   }
@@ -100,7 +100,7 @@
     outline: none;
   }
   input[type=text]:focus { border-color: var(--accent); }
-  input[type=text]:disabled { background: #fafafa; }
+  input[type=text]:read-only { background: #fafafa; }
   .feedback { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 15px; line-height: 1.5; }
   .feedback.ok { background: var(--ok-bg); color: var(--ok); }
   .feedback.bad { background: var(--bad-bg); color: var(--bad); }
@@ -121,6 +121,16 @@
   td.right { color: var(--ok); }
   .home-link { display: inline-block; margin-bottom: 12px; color: var(--muted); text-decoration: none; font-size: 0.9rem; }
   .home-link:hover { color: var(--accent); }
+
+  /* Phones */
+  @media (max-width: 520px) {
+    body { padding: 10px; align-items: flex-start; }
+    .card { padding: 20px 16px; }
+    .item-list, .form-list { margin-left: 0; }
+    .link-btns button { padding: 8px 14px 8px 0; }
+    .english { font-size: 26px; margin-bottom: 18px; }
+    .actions button { flex: 1; }
+  }
 </style>
 </head>
 <body>
@@ -160,6 +170,7 @@
     <div class="hint" id="hint">Press Enter to check.</div>
 
     <div class="actions">
+      <button class="primary" id="go-btn">Check</button>
       <button class="secondary" id="end-btn">End session</button>
     </div>
   </section>
@@ -440,7 +451,8 @@ function renderPrompt() {
 
   const input = $("answer");
   input.value = "";
-  input.disabled = false;
+  input.readOnly = false;
+  $("go-btn").textContent = "Check";
   input.focus();
   $("feedback").className = "feedback hidden";
   $("hint").textContent = "Press Enter to check.";
@@ -481,7 +493,8 @@ function checkAnswer() {
     + (adj.note ? `  ·  ${adj.note}` : "");
   fb.appendChild(jp);
 
-  input.disabled = true;
+  input.readOnly = true;
+  $("go-btn").textContent = "Next";
   $("score").textContent = `${state.correct} / ${state.total}`;
   $("hint").textContent = state.queue.length === 0
     ? "Round complete! Press Enter to start the next round."
@@ -547,12 +560,19 @@ function endSession() {
 // ---------------------------------------------------------------------------
 // EVENTS
 // ---------------------------------------------------------------------------
+function goAction() {
+  if (state.awaitingNext) advance();
+  else checkAnswer();
+}
+// Keep focus on the answer box when the button is tapped, so the phone keyboard stays open.
+$("go-btn").addEventListener("pointerdown", e => e.preventDefault());
+$("go-btn").onclick = () => { goAction(); $("answer").focus(); };
+
 document.addEventListener("keydown", e => {
   if (e.key !== "Enter") return;
   if ($("screen-drill").classList.contains("hidden")) return;
   e.preventDefault();
-  if (state.awaitingNext) advance();
-  else checkAnswer();
+  goAction();
 });
 
 $("all-btn").onclick = () => { ADJECTIVES.forEach(a => selected.add(a.id)); onSelectionChange(); };

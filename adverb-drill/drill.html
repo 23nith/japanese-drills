@@ -52,7 +52,7 @@
     background: none; border: none; color: var(--accent); cursor: pointer;
     font: inherit; font-size: 13px; padding: 0 0 0 10px;
   }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 6px 12px; }
   .grid label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; font-size: 15px; }
   .grid label small { color: var(--muted); font-size: 12px; margin-left: auto; }
   .count { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
@@ -93,7 +93,7 @@
     border: 1px solid var(--line); border-radius: 10px; outline: none;
   }
   input[type=text]:focus { border-color: var(--accent); }
-  input[type=text]:disabled { background: #fafafa; }
+  input[type=text]:read-only { background: #fafafa; }
   .feedback { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 15px; line-height: 1.5; }
   .feedback.ok { background: var(--ok-bg); color: var(--ok); }
   .feedback.bad { background: var(--bad-bg); color: var(--bad); }
@@ -126,6 +126,17 @@
   .label .mode { color: var(--accent); font-weight: 700; }
   .home-link { display: inline-block; margin-bottom: 12px; color: var(--muted); text-decoration: none; font-size: 0.9rem; }
   .home-link:hover { color: var(--accent); }
+
+  /* Phones */
+  @media (max-width: 520px) {
+    body { padding: 10px; align-items: flex-start; }
+    .card { padding: 20px 16px; }
+    .link-btns button { padding: 8px 14px 8px 0; }
+    .english { font-size: 22px; margin-bottom: 16px; }
+    .actions { gap: 8px; }
+    .actions button { flex: 1; padding: 10px 8px; }
+    .actions #go-btn { flex-basis: 100%; }
+  }
 </style>
 </head>
 <body>
@@ -181,6 +192,7 @@
     <div class="hint" id="hint">Press Enter to check.</div>
 
     <div class="actions">
+      <button class="primary" id="go-btn">Check</button>
       <button class="secondary" id="hint-btn">Hint</button>
       <button class="secondary" id="skip-btn">Show answer</button>
       <button class="secondary" id="end-btn">End session</button>
@@ -651,7 +663,8 @@ function render() {
 
   const input = $("answer");
   input.value = "";
-  input.disabled = false;
+  input.readOnly = false;
+  $("go-btn").textContent = "Check";
   input.placeholder = fill ? "Type the missing adverb…" : "Type the sentence in romaji…";
   input.focus();
   $("feedback").className = "feedback hidden";
@@ -755,7 +768,8 @@ function finish(given) {
   if (ADV_NOTES[s.adv]) addNote(fb, "⚠️ " + ADV_NOTES[s.adv]);
   if (s.note) addNote(fb, "💡 " + s.note);
 
-  $("answer").disabled = true;
+  $("answer").readOnly = true;
+  $("go-btn").textContent = "Next";
   $("hint-btn").disabled = true;
   $("skip-btn").disabled = true;
   $("score").textContent = `${state.correct} / ${state.total}`;
@@ -830,12 +844,21 @@ function missedItems() {
 // ===========================================================================
 // EVENTS
 // ===========================================================================
+function goAction() {
+  if (state.awaitingNext) next();
+  else check();
+}
+// Keep focus on the answer box when these buttons are tapped, so the phone keyboard stays open.
+for (const id of ["go-btn", "hint-btn", "skip-btn"]) {
+  $(id).addEventListener("pointerdown", e => e.preventDefault());
+}
+$("go-btn").onclick = () => { goAction(); $("answer").focus(); };
+
 document.addEventListener("keydown", e => {
   if (e.key !== "Enter" || e.isComposing) return;   // ignore Enter that confirms IME kana
   if ($("screen-drill").classList.contains("hidden")) return;
   e.preventDefault();
-  if (state.awaitingNext) next();
-  else check();
+  goAction();
 });
 
 $("hint-btn").onclick = showHint;
