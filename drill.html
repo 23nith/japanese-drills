@@ -228,9 +228,16 @@ const ADJECTIVES = [
   { id: "taihen",      romaji: "taihen",      type: "na", en: "tough (situation)",                     kana: "たいへん",   kanji: "大変" },
   { id: "shinsetsu",   romaji: "shinsetsu",   type: "na", en: "kind",                                  kana: "しんせつ",   kanji: "親切" },
   { id: "benri",       romaji: "benri",       type: "na", en: "convenient",                            kana: "べんり",     kanji: "便利" },
+  // Extra common な-adjectives (not in the word bank yet)
+  { id: "daijoubu",    romaji: "daijoubu",    type: "na", en: "all right; OK; fine",                   kana: "だいじょうぶ", kanji: "大丈夫" },
+  { id: "kantan",      romaji: "kantan",      type: "na", en: "simple",                                kana: "かんたん",   kanji: "簡単" },
+  { id: "fuben",       romaji: "fuben",       type: "na", en: "inconvenient",                          kana: "ふべん",     kanji: "不便" },
+  { id: "taisetsu",    romaji: "taisetsu",    type: "na", en: "important; precious",                   kana: "たいせつ",   kanji: "大切", alt: ["daiji"] },
+  { id: "iroiro",      romaji: "iroiro",      type: "na", en: "various",                               kana: "いろいろ",   kanji: "色々" },
+  { id: "hen",         romaji: "hen",         type: "na", en: "strange; weird",                        kana: "へん",       kanji: "変" },
 ];
 
-// Sets: lists of adjective ids. Sets 1–4 are い-adjectives, 5–7 are な-adjectives.
+// Sets: lists of adjective ids. Sets 1–4 are い-adjectives, 5–8 are な-adjectives.
 const SETS = {
   1: { title: "い · Size & age",        ids: ["atarashii", "furui", "ookii", "chiisai", "nagai", "mijikai", "hayai-fast"] },
   2: { title: "い · Weather, price & time", ids: ["atsui-w", "samui", "atsui-t", "takai", "yasui", "hayai-early", "isogashii"] },
@@ -239,6 +246,7 @@ const SETS = {
   5: { title: "な · Likes & skills",     ids: ["suki", "kirai", "daisuki", "daikirai", "jouzu", "heta"] },
   6: { title: "な · Describing things",  ids: ["kirei", "genki", "shizuka", "nigiyaka", "yuumei"] },
   7: { title: "な · Situations",         ids: ["hima", "taihen", "shinsetsu", "benri"] },
+  8: { title: "な · Everyday essentials", ids: ["daijoubu", "kantan", "fuben", "taisetsu", "iroiro", "hen"] },
 };
 
 // The expected answer, e.g. "shizuka na" or "atarashii"
