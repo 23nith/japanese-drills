@@ -197,6 +197,11 @@ const GLOSS = {
   "if you like": null, "would you like to": null,
 };
 
+// Shared tip for invitation sentences, where both -masen ka and -mashou ka are accepted.
+const INVITE_NOTE = "Both work: -masen ka (\"won't you…?\") is a polite invitation that leaves the other person free to say no; " +
+  "-mashou ka (\"shall we…?\") is a suggestion to do it together. Plain: -nai? (ikanai?) and volitional + ka (ikou ka?). " +
+  "Not -masu ka: ikimasu ka only asks whether someone is going.";
+
 const SENTENCES = [
   // ======== HOW OFTEN ======================================================
   // itsumo · always
@@ -346,8 +351,7 @@ const SENTENCES = [
   // issho ni · together
   { en: "Let's go together.", ja: "issho ni ikimashou", jp: "いっしょに行きましょう。", adv: "issho ni", v: "iku" },
   { en: "I studied together with my friend.", ja: "tomodachi to issho ni benkyou shimashita", jp: "友達といっしょに勉強しました。", adv: "issho ni", v: "suru" },
-  { en: "Would you like to eat lunch together?", ja: "issho ni hirugohan o tabemasen ka", jp: "いっしょに昼ご飯を食べませんか？", adv: "issho ni", v: "taberu",
-    note: "-masen ka is a polite invitation. Plain: tabenai? with rising tone." },
+  { en: "Would you like to eat lunch together?", ja: ["issho ni hirugohan o tabemasen ka", "issho ni hirugohan o tabemashou ka"], jp: "いっしょに昼ご飯を食べませんか？", adv: "issho ni", v: "taberu", note: INVITE_NOTE },
   { en: "I went to the temple together with my mother.", ja: "{haha|okaasan} to issho ni otera {ni|e} ikimashita", jp: "母といっしょにお寺に行きました。", adv: "issho ni", v: "iku" },
   { en: "Let's sing together.", ja: "issho ni utaimashou", jp: "いっしょに歌いましょう。", adv: "issho ni", v: "utau" },
   { en: "I play tennis together with my older brother.", ja: ["{ani|oniisan} to issho ni tenisu o shimasu", "{ani|oniisan} to issho ni tenisu o yarimasu"], jp: "兄といっしょにテニスをします。", adv: "issho ni", v: ["suru", "yaru"] },
@@ -398,10 +402,10 @@ const SENTENCES = [
   { en: "Of course I'll help.", ja: "mochiron tetsudaimasu", jp: "もちろん手伝います。", adv: "mochiron", v: "tetsudau" },
 
   // yokattara · if you like
-  { en: "If you like, shall we go to the cafe together?", ja: "yokattara issho ni kafe {ni|e} ikimasen ka", jp: "よかったらいっしょにカフェに行きませんか？", adv: "yokattara", adv2: ["issho ni"], v: "iku" },
+  { en: "If you like, shall we go to the cafe together?", ja: ["yokattara issho ni kafe {ni|e} ikimasen ka", "yokattara issho ni kafe {ni|e} ikimashou ka"], jp: "よかったらいっしょにカフェに行きませんか？", adv: "yokattara", adv2: ["issho ni"], v: "iku", note: INVITE_NOTE },
   { en: "If you like, please use this pen.", ja: "yokattara kono pen o tsukatte kudasai", jp: "よかったらこのペンを使ってください。", adv: "yokattara", v: "tsukau", gloss: { this: "kono" } },
   { en: "If you like, please eat this.", ja: "yokattara kore o tabete kudasai", jp: "よかったらこれを食べてください。", adv: "yokattara", v: "taberu", gloss: { this: "kore" } },
-  { en: "If you like, shall we watch a movie together on Saturday?", ja: "yokattara doyoubi ni issho ni eiga o mimasen ka", jp: "よかったら土曜日にいっしょに映画を見ませんか？", adv: "yokattara", adv2: ["issho ni"], v: "miru" },
+  { en: "If you like, shall we watch a movie together on Saturday?", ja: ["yokattara doyoubi ni issho ni eiga o mimasen ka", "yokattara doyoubi ni issho ni eiga o mimashou ka"], jp: "よかったら土曜日にいっしょに映画を見ませんか？", adv: "yokattara", adv2: ["issho ni"], v: "miru", note: INVITE_NOTE },
   { en: "If you like, please come to the party.", ja: "yokattara paatii {ni|e} kite kudasai", jp: "よかったらパーティーに来てください。", adv: "yokattara", v: "kuru" },
 
   // doushite · why
