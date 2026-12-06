@@ -226,6 +226,15 @@ const VERB_LIST = [
   { dict: "shinu",   type: "godan", meaning: "to die" },
   { dict: "kaeru",   type: "godan", meaning: "to return home" },
   { dict: "toru",    type: "godan", meaning: "to take" },
+
+  // Irregular: suru, kuru and suru compounds (any "<word> suru" works)
+  { dict: "suru",          type: "irregular", meaning: "to do" },
+  { dict: "kuru",          type: "irregular", meaning: "to come" },
+  { dict: "benkyou suru",  type: "irregular", meaning: "to study" },
+  { dict: "ryouri suru",   type: "irregular", meaning: "to cook" },
+  { dict: "sanpo suru",    type: "irregular", meaning: "to take a walk" },
+  { dict: "sentaku suru",  type: "irregular", meaning: "to do laundry" },
+  { dict: "denwa suru",    type: "irregular", meaning: "to make a phone call" },
 ];
 
 // The verbs ticked the first time the page is opened.
@@ -301,7 +310,26 @@ function teToChau(te) { return te.replace(/te$/, "chau").replace(/de$/, "jau"); 
 function conjugate(verb) {
   let A, I, E, O, TE, potential, passive, causative, causPassiveAlt, command;
 
-  if (verb.type === "ichidan") {
+  if (verb.type === "irregular") {
+    // suru, kuru and compounds like "benkyou suru": keep the word in front
+    const isKuru = verb.dict.endsWith("kuru");
+    const p = verb.dict.slice(0, -4);             // "benkyou " / ""
+    if (isKuru) {
+      A = p + "ko"; I = p + "ki"; E = p + "kure"; O = p + "koyo";
+      TE = p + "kite";
+      potential = passive = p + "korare";         // korareru
+      causative = p + "kosase";
+      command   = p + "koi";
+    } else {
+      A = I = p + "shi"; E = p + "sure"; O = p + "shiyo";
+      TE = p + "shite";
+      potential = p + "deki";                     // dekiru (its own verb)
+      passive   = p + "sare";
+      causative = p + "sase";
+      command   = [p + "shiro", p + "seyo"];
+    }
+    causPassiveAlt = null;
+  } else if (verb.type === "ichidan") {
     const s = verb.dict.slice(0, -2);           // tabe-ru → tabe
     A = I = s;
     O = s + "yo";
@@ -485,6 +513,7 @@ function renderVerbPicker() {
   const groups = [
     ["ichidan", "Ichidan (る-verbs)"],
     ["godan", "Godan (う-verbs)"],
+    ["irregular", "Irregular (suru / kuru)"],
   ];
   for (const [type, title] of groups) {
     const verbs = VERB_LIST.filter(v => v.type === type);
