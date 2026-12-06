@@ -206,6 +206,7 @@
 </div>
 
 <script src="sentences.js"></script>
+<script src="../voice.js"></script>
 <script>
 // ===========================================================================
 // ANSWER MATCHING
@@ -514,7 +515,7 @@ function render() {
   $("go-btn").textContent = "Check";
   input.focus();
   $("feedback").className = "feedback hidden";
-  $("hint").textContent = "Press Enter to check.";
+  $("hint").textContent = "Press Enter to check." + Voice.hintSuffix;
   $("hint-btn").disabled = false;
   $("skip-btn").disabled = false;
   state.awaitingNext = false;
@@ -678,6 +679,15 @@ document.addEventListener("keydown", e => {
 
 $("hint-btn").onclick = showHint;
 $("skip-btn").onclick = () => { if (!state.awaitingNext) finish(""); };
+// Speak the answer: a 🎤 button beside the answer box (see voice.js).
+Voice.attach({
+  accepted: () => state.current.accepted,
+  norm: squash,
+  accepts: t => judge(t, state.current.accepted) !== null,
+  awaitingNext: () => state.awaitingNext,
+  goAction,
+});
+
 $("end-btn").onclick = endSession;
 $("again-btn").onclick = () => start(pool());
 $("retry-btn").onclick = () => start(missedItems());

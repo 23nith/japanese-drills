@@ -208,6 +208,7 @@
 
 </div>
 
+<script src="../voice.js"></script>
 <script>
 // ============================================================================
 // NOUN LIST (from nihonggo-tutor/Word Bank/nouns.txt)
@@ -739,7 +740,7 @@ function renderPrompt() {
   $("go-btn").textContent = "Check";
   input.focus();
   $("feedback").className = "feedback hidden";
-  $("hint").textContent = "Press Enter to check.";
+  $("hint").textContent = "Press Enter to check." + Voice.hintSuffix;
   state.awaitingNext = false;
 }
 
@@ -862,6 +863,14 @@ $("expand-btn").onclick = () => {
   expanded = expanded.size === all.length ? new Set() : new Set(all);
   renderSetList();
 };
+// Speak the answer: a 🎤 button beside the answer box (see voice.js).
+Voice.attach({
+  accepted: () => accepted(NOUN[state.current]),
+  norm: normalize,
+  awaitingNext: () => state.awaitingNext,
+  goAction,
+});
+
 $("end-btn").onclick = endSession;
 $("again-btn").onclick = startDrill;
 $("pick-btn").onclick = () => { show("pick"); renderSetList(); };

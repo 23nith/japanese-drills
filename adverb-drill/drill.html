@@ -215,6 +215,7 @@
 </div>
 
 <script src="sentences.js"></script>
+<script src="../voice.js"></script>
 <script>
 // ===========================================================================
 // ANSWER MATCHING
@@ -668,7 +669,7 @@ function render() {
   input.placeholder = fill ? "Type the missing adverb…" : "Type the sentence in romaji…";
   input.focus();
   $("feedback").className = "feedback hidden";
-  $("hint").textContent = "Press Enter to check.";
+  $("hint").textContent = "Press Enter to check." + Voice.hintSuffix;
   $("hint-btn").disabled = false;
   $("skip-btn").disabled = false;
   state.awaitingNext = false;
@@ -863,6 +864,22 @@ document.addEventListener("keydown", e => {
 
 $("hint-btn").onclick = showHint;
 $("skip-btn").onclick = () => { if (!state.awaitingNext) finish(""); };
+// Speak the answer: a 🎤 button beside the answer box (see voice.js).
+Voice.attach({
+  // Fill-in: just the adverb. Sentence: the whole sentence, any word order.
+  accepted: () => {
+    const s = state.current;
+    if (state.type !== "fill") return s.accepted[state.mode];
+    return [s.adv, ...(ADV[s.adv].alt || []).filter(x => /[a-z]/.test(x))];
+  },
+  norm: squash,
+  accepts: t => (state.type === "fill"
+    ? judgeFill(t, state.current.adv)
+    : judge(t, state.current.accepted[state.mode])) !== null,
+  awaitingNext: () => state.awaitingNext,
+  goAction,
+});
+
 $("end-btn").onclick = endSession;
 $("again-btn").onclick = () => start(pool());
 $("retry-btn").onclick = () => start(missedItems());

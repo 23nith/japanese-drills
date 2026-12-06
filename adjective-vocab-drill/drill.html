@@ -190,6 +190,7 @@
 
 </div>
 
+<script src="../voice.js"></script>
 <script>
 // ============================================================================
 // ADJECTIVE LIST (from nihonggo-tutor/Word Bank/adjectives.txt)
@@ -455,7 +456,7 @@ function renderPrompt() {
   $("go-btn").textContent = "Check";
   input.focus();
   $("feedback").className = "feedback hidden";
-  $("hint").textContent = "Press Enter to check.";
+  $("hint").textContent = "Press Enter to check." + Voice.hintSuffix;
   state.awaitingNext = false;
 }
 
@@ -577,6 +578,14 @@ document.addEventListener("keydown", e => {
 
 $("all-btn").onclick = () => { ADJECTIVES.forEach(a => selected.add(a.id)); onSelectionChange(); };
 $("none-btn").onclick = () => { selected.clear(); onSelectionChange(); };
+// Speak the answer: a 🎤 button beside the answer box (see voice.js).
+Voice.attach({
+  accepted: () => accepted(ADJ[state.current]),
+  norm: normalize,
+  awaitingNext: () => state.awaitingNext,
+  goAction,
+});
+
 $("end-btn").onclick = endSession;
 $("again-btn").onclick = startDrill;
 $("pick-btn").onclick = () => { show("pick"); renderSetList(); };
