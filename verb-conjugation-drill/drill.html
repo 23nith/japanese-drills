@@ -469,10 +469,8 @@ function newSession() {
     forms: chosenForms(),
     verbs: VERB_LIST.map(v => v.dict).filter(d => selectedVerbs.has(d)),
     queue: [],
-    lastForm: null,
-    formKey: null,
-    prompts: [],
-    promptIdx: 0,
+    round: 0,
+    current: null,
     awaitingNext: false,
     correct: 0,
     total: 0,
@@ -492,24 +490,61 @@ function shuffle(arr) {
   return a;
 }
 
-function nextForm() {
-  if (state.queue.length === 0) {
-    const q = shuffle(state.forms);
-    if (q.length > 1 && q[0] === state.lastForm) [q[0], q[1]] = [q[1], q[0]];
-    state.queue = q;
-  }
-  state.formKey = state.queue.shift();
-  state.lastForm = state.formKey;
+// Which set each form belongs to, e.g. SET_OF.te === "1"
+const SET_OF = Object.fromEntries(
+  Object.entries(SETS).flatMap(([n, forms]) => forms.map(k => [k, n])));
 
-  // Every verb × casual/polite for this form (skip missing polite), fully shuffled
-  const prompts = [];
-  for (const verb of state.verbs) {
-    const { casual, polite } = CONJ[verb][state.formKey];
-    prompts.push({ verb, register: "casual", answers: casual });
-    if (polite) prompts.push({ verb, register: "polite", answers: polite });
+// Shuffle, then spread the groups out: the next item never comes from the
+// same group as the one before it while another group still has items left.
+// A group with more than half of what is left goes next, so no group is
+// saved up into a run at the end. prevGroup: the group asked just before.
+function spreadShuffle(items, groupOf, prevGroup) {
+  const buckets = new Map();
+  for (const it of shuffle(items)) {
+    const g = groupOf(it);
+    if (!buckets.has(g)) buckets.set(g, []);
+    buckets.get(g).push(it);
   }
-  state.prompts = shuffle(prompts);
-  state.promptIdx = 0;
+  const out = [];
+  let prev = prevGroup;
+  for (let left = items.length; left > 0; left--) {
+    const open = [...buckets].filter(([, b]) => b.length);
+    const cands = open.filter(([g]) => g !== prev).length ? open.filter(([g]) => g !== prev) : open;
+    let pick = cands.find(([, b]) => b.length > left - b.length);
+    if (!pick) {
+      let r = Math.random() * cands.reduce((n, [, b]) => n + b.length, 0);
+      pick = cands.find(([, b]) => (r -= b.length) < 0) || cands[cands.length - 1];
+    }
+    out.push(pick[1].pop());
+    prev = pick[0];
+  }
+  return out;
+}
+
+// One round: every chosen verb × chosen form × casual/polite (skip missing
+// polite), mixed across forms and spread across sets.
+function nextRound() {
+  const prompts = [];
+  for (const formKey of state.forms) {
+    for (const verb of state.verbs) {
+      const { casual, polite } = CONJ[verb][formKey];
+      prompts.push({ formKey, verb, register: "casual", answers: casual });
+      if (polite) prompts.push({ formKey, verb, register: "polite", answers: polite });
+    }
+  }
+  const last = state.current;
+  const q = spreadShuffle(prompts, p => SET_OF[p.formKey], last && SET_OF[last.formKey]);
+  // Don't open a round with the question that just closed the last one
+  if (last && q.length > 1 && q[0].formKey === last.formKey && q[0].verb === last.verb
+      && q[0].register === last.register) [q[0], q[1]] = [q[1], q[0]];
+  state.queue = q;
+  state.roundSize = q.length;
+  state.round++;
+}
+
+function nextItem() {
+  if (state.queue.length === 0) nextRound();
+  state.current = state.queue.shift();
 }
 
 // ---------------------------------------------------------------------------
@@ -655,18 +690,19 @@ function renderSetList() {
 function startDrill() {
   if (selectedVerbs.size === 0 || selectedForms.size === 0) return;
   newSession();
-  nextForm();
+  nextItem();
   show("drill");
   renderPrompt();
 }
 
 function renderPrompt() {
-  const p = state.prompts[state.promptIdx];
+  const p = state.current;
   const v = VERBS[p.verb];
+  const pos = state.roundSize - state.queue.length;
   $("set-indicator").textContent =
-    `${setsLabel(state.sets)} · ${state.promptIdx + 1} / ${state.prompts.length}`;
+    `${setsLabel(state.sets)} · Round ${state.round} · ${pos} / ${state.roundSize}`;
   $("score").textContent = `${state.correct} / ${state.total}`;
-  $("form-name").textContent = FORM_LABELS[state.formKey];
+  $("form-name").textContent = FORM_LABELS[p.formKey];
   $("verb").textContent = p.verb;
   $("verb-meta").textContent = `${v.meaning} · ${v.type}`;
   const tag = $("register");
@@ -688,7 +724,7 @@ function checkAnswer() {
   const given = input.value.trim();
   if (!given) return;
 
-  const p = state.prompts[state.promptIdx];
+  const p = state.current;
   const ok = p.answers.some(a => normalize(a) === normalize(given));
   const expected = p.answers[0];
   const also = p.answers.slice(1);
@@ -696,7 +732,7 @@ function checkAnswer() {
   state.total++;
   if (ok) state.correct++;
   state.history.push({
-    formKey: state.formKey, verb: p.verb, register: p.register,
+    formKey: p.formKey, verb: p.verb, register: p.register,
     given, expected, ok,
   });
 
@@ -709,14 +745,14 @@ function checkAnswer() {
   input.readOnly = true;
   $("go-btn").textContent = "Next";
   $("score").textContent = `${state.correct} / ${state.total}`;
-  const lastOfForm = state.promptIdx === state.prompts.length - 1;
-  $("hint").textContent = lastOfForm ? "Press Enter for the next form." : "Press Enter to continue.";
+  $("hint").textContent = state.queue.length === 0
+    ? "Round complete! Press Enter to start the next round."
+    : "Press Enter to continue.";
   state.awaitingNext = true;
 }
 
 function advance() {
-  state.promptIdx++;
-  if (state.promptIdx >= state.prompts.length) nextForm();
+  nextItem();
   renderPrompt();
 }
 
@@ -786,7 +822,7 @@ document.addEventListener("keydown", e => {
 
 // Speak the answer: a 🎤 button beside the answer box (see voice.js).
 Voice.attach({
-  accepted: () => state.prompts[state.promptIdx].answers,
+  accepted: () => state.current.answers,
   norm: normalize,
   awaitingNext: () => state.awaitingNext,
   goAction,

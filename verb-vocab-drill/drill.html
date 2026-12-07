@@ -388,8 +388,40 @@ function newSession(items, label) {
   nextRound();
 }
 
+// Which set each item belongs to, e.g. SET_OF["iku"] === "1"
+const SET_OF = Object.fromEntries(
+  Object.entries(SETS).flatMap(([n, set]) => set.ids.map(id => [id, n])));
+
+// Shuffle, then spread the groups out: the next item never comes from the
+// same group as the one before it while another group still has items left.
+// A group with more than half of what is left goes next, so no group is
+// saved up into a run at the end. prevGroup: the group asked just before.
+function spreadShuffle(items, groupOf, prevGroup) {
+  const buckets = new Map();
+  for (const it of shuffle(items)) {
+    const g = groupOf(it);
+    if (!buckets.has(g)) buckets.set(g, []);
+    buckets.get(g).push(it);
+  }
+  const out = [];
+  let prev = prevGroup;
+  for (let left = items.length; left > 0; left--) {
+    const open = [...buckets].filter(([, b]) => b.length);
+    const cands = open.filter(([g]) => g !== prev).length ? open.filter(([g]) => g !== prev) : open;
+    let pick = cands.find(([, b]) => b.length > left - b.length);
+    if (!pick) {
+      let r = Math.random() * cands.reduce((n, [, b]) => n + b.length, 0);
+      pick = cands.find(([, b]) => (r -= b.length) < 0) || cands[cands.length - 1];
+    }
+    out.push(pick[1].pop());
+    prev = pick[0];
+  }
+  return out;
+}
+
+// A round asks every item once, mixed across the chosen sets.
 function nextRound() {
-  const q = shuffle(state.items);
+  const q = spreadShuffle(state.items, id => SET_OF[id], state.last && SET_OF[state.last]);
   if (q.length > 1 && q[0] === state.last) [q[0], q[1]] = [q[1], q[0]];
   state.queue = q;
   state.round++;
