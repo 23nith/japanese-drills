@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Japanese Verb Vocabulary Drill</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --muted: #6b7280;
+    --line: #e5e1d8;
+    --accent: #b4432f;
+    --ok: #1f7a4d;
+    --ok-bg: #e7f5ee;
+    --bad: #b42318;
+    --bad-bg: #fdeceb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 24px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 32px;
+    width: 100%;
+    max-width: 620px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  p.sub { color: var(--muted); margin: 0 0 24px; }
+  .hidden { display: none !important; }
+
+  /* Setup: set picker */
+  .step { font-size: 13px; font-weight: 600; color: var(--accent); margin: 0 0 10px; }
+  .link-btns { margin: -4px 0 10px; }
+  .link-btns button {
+    background: none; border: none; color: var(--accent); cursor: pointer;
+    font: inherit; font-size: 13px; padding: 0 10px 0 0;
+  }
+  .sets { display: grid; gap: 12px; }
+  .set-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 16px;
+    transition: border-color .15s, background .15s;
+  }
+  .set-card.selected { border-color: var(--accent); background: #fdf8f6; }
+  .set-head { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .set-head small { color: var(--muted); font-size: 13px; }
+  .set-head span { margin-left: auto; color: var(--muted); font-size: 13px; }
+  .item-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    gap: 4px 16px;
+    margin: 8px 0 0 26px;
+  }
+  .item-list label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; font-size: 14px; }
+  .count { font-size: 13px; color: var(--muted); margin: 0; }
+  .count.warn { color: var(--bad); }
+  .start-row { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Drill */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .label {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .english { font-size: 30px; font-weight: 600; margin-bottom: 24px; }
+  input[type=text] {
+    width: 100%;
+    font: inherit;
+    font-size: 20px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    outline: none;
+  }
+  input[type=text]:focus { border-color: var(--accent); }
+  input[type=text]:read-only { background: #fafafa; }
+  .feedback { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 15px; line-height: 1.5; }
+  .feedback.ok { background: var(--ok-bg); color: var(--ok); }
+  .feedback.bad { background: var(--bad-bg); color: var(--bad); }
+  .feedback .jp { display: block; color: var(--ink); font-size: 14px; margin-top: 4px; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  button.primary, button.secondary { font: inherit; padding: 10px 18px; border-radius: 10px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+  button.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  button.secondary:hover { border-color: var(--ink); }
+
+  /* Summary */
+  .big-score { font-size: 40px; font-weight: 700; margin: 8px 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 16px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+  td.wrong { color: var(--bad); }
+  td.right { color: var(--ok); }
+  .home-link { display: inline-block; margin-bottom: 12px; color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+  .home-link:hover { color: var(--accent); }
+
+  /* Phones */
+  @media (max-width: 520px) {
+    body { padding: 10px; align-items: flex-start; }
+    .card { padding: 20px 16px; }
+    .item-list, .form-list { margin-left: 0; }
+    .link-btns button { padding: 8px 14px 8px 0; }
+    .english { font-size: 26px; margin-bottom: 18px; }
+    .actions button { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <a class="home-link" href="../index.html">&larr; All drills</a>
+
+  <!-- Screen 1: setup -->
+  <section id="screen-pick">
+    <h1>Japanese Verb Vocabulary Drill</h1>
+    <p class="sub">You get the English meaning; type the Japanese verb in its dictionary form, in romaji (e.g. <em>taberu</em>, not <em>tabemasu</em>).</p>
+
+    <p class="step">Choose one or more sets</p>
+    <div class="link-btns">
+      <button id="all-btn">Select all</button>
+      <button id="none-btn">Clear</button>
+    </div>
+    <div class="sets" id="set-list"></div>
+    <div class="start-row">
+      <button class="primary" id="start-btn">Start drill</button>
+      <span class="count" id="start-note"></span>
+    </div>
+  </section>
+
+  <!-- Screen 2: drill -->
+  <section id="screen-drill" class="hidden">
+    <div class="topbar">
+      <span id="progress"></span>
+      <span>Score: <strong id="score"></strong></span>
+    </div>
+    <div class="label">English</div>
+    <div class="english" id="english"></div>
+
+    <input type="text" id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type the verb in romaji…">
+    <div id="feedback" class="feedback hidden"></div>
+    <div class="hint" id="hint">Press Enter to check.</div>
+
+    <div class="actions">
+      <button class="primary" id="go-btn">Check</button>
+      <button class="secondary" id="end-btn">End session</button>
+    </div>
+  </section>
+
+  <!-- Screen 3: summary -->
+  <section id="screen-summary" class="hidden">
+    <h2>Session summary</h2>
+    <div class="big-score" id="final-score"></div>
+    <div class="sub" id="final-detail"></div>
+    <div id="missed-wrap"></div>
+    <div class="actions">
+      <button class="primary" id="again-btn">Drill again</button>
+      <button class="secondary hidden" id="missed-btn">Drill only the missed ones</button>
+      <button class="secondary" id="pick-btn">Change sets</button>
+    </div>
+  </section>
+
+</div>
+
+<script src="../voice.js"></script>
+<script>
+// ============================================================================
+// VERB LIST (from nihonggo-tutor/Word Bank/verbs.txt)
+// To add a verb: one line with romaji (dictionary form), type ("u", "ru" or
+// "irr"), English, kana and kanji. Optional alt: extra accepted answers.
+// Optional note: grammar tip shown only after answering (keep hints out of
+// `en` unless they tell two verbs apart). A particle "o" in an answer is also
+// accepted as "wo", and "X suru" verbs also accept "X o suru".
+// ============================================================================
+const VERBS = [
+  // U-verbs
+  { id: "iku",        romaji: "iku",            type: "u",   en: "to go",                                 kana: "いく",         kanji: "行く",     note: "destination に/へ" },
+  { id: "kaeru",      romaji: "kaeru",          type: "u",   en: "to go back; to return (home)",          kana: "かえる",       kanji: "帰る",     note: "destination に/へ" },
+  { id: "kiku",       romaji: "kiku",           type: "u",   en: "to listen; to hear; to ask",            kana: "きく",         kanji: "聞く",     note: "~を; ask a person: person に" },
+  { id: "nomu",       romaji: "nomu",           type: "u",   en: "to drink",                              kana: "のむ",         kanji: "飲む",     note: "~を" },
+  { id: "hanasu",     romaji: "hanasu",         type: "u",   en: "to speak; to talk",                     kana: "はなす",       kanji: "話す",     note: "language を/で" },
+  { id: "yomu",       romaji: "yomu",           type: "u",   en: "to read",                               kana: "よむ",         kanji: "読む",     note: "~を" },
+  { id: "au",         romaji: "au",             type: "u",   en: "to meet; to see (a person)",            kana: "あう",         kanji: "会う",     note: "person に" },
+  { id: "aru",        romaji: "aru",            type: "u",   en: "there is… (things)",                    kana: "ある",         kanji: "",         note: "place に thing が; for people and animals use いる" },
+  { id: "kau",        romaji: "kau",            type: "u",   en: "to buy",                                kana: "かう",         kanji: "買う",     note: "~を" },
+  { id: "kaku",       romaji: "kaku",           type: "u",   en: "to write",                              kana: "かく",         kanji: "書く",     note: "person に thing を" },
+  { id: "toru",       romaji: "toru",           type: "u",   en: "to take (a picture)",                   kana: "とる",         kanji: "撮る",     note: "~を" },
+  { id: "matsu",      romaji: "matsu",          type: "u",   en: "to wait",                               kana: "まつ",         kanji: "待つ",     note: "~を" },
+  { id: "wakaru",     romaji: "wakaru",         type: "u",   en: "to understand",                         kana: "わかる",       kanji: "分かる",   note: "~が" },
+  { id: "oyogu",      romaji: "oyogu",          type: "u",   en: "to swim",                               kana: "およぐ",       kanji: "泳ぐ" },
+  { id: "noru",       romaji: "noru",           type: "u",   en: "to ride; to board",                     kana: "のる",         kanji: "乗る",     note: "~に" },
+  { id: "yaru",       romaji: "yaru",           type: "u",   en: "to do; to perform (casual)",            kana: "やる",         kanji: "",         note: "~を" },
+  { id: "asobu",      romaji: "asobu",          type: "u",   en: "to play; to spend time pleasantly",     kana: "あそぶ",       kanji: "遊ぶ" },
+  { id: "isogu",      romaji: "isogu",          type: "u",   en: "to hurry",                              kana: "いそぐ",       kanji: "急ぐ" },
+  { id: "kaesu",      romaji: "kaesu",          type: "u",   en: "to return (a thing)",                   kana: "かえす",       kanji: "返す",     note: "person に thing を" },
+  { id: "kesu",       romaji: "kesu",           type: "u",   en: "to turn off; to erase",                 kana: "けす",         kanji: "消す",     note: "~を" },
+  { id: "shinu",      romaji: "shinu",          type: "u",   en: "to die",                                kana: "しぬ",         kanji: "死ぬ" },
+  { id: "suwaru",     romaji: "suwaru",         type: "u",   en: "to sit down",                           kana: "すわる",       kanji: "座る",     note: "seat に" },
+  { id: "tatsu",      romaji: "tatsu",          type: "u",   en: "to stand up",                           kana: "たつ",         kanji: "立つ" },
+  { id: "tabako",     romaji: "tabako o suu",   type: "u",   en: "to smoke",                              kana: "たばこをすう", kanji: "たばこを吸う" },
+  { id: "tsukau",     romaji: "tsukau",         type: "u",   en: "to use",                                kana: "つかう",       kanji: "使う",     note: "~を" },
+  { id: "tetsudau",   romaji: "tetsudau",       type: "u",   en: "to help",                               kana: "てつだう",     kanji: "手伝う",   note: "person/task を" },
+  { id: "hairu",      romaji: "hairu",          type: "u",   en: "to enter",                              kana: "はいる",       kanji: "入る",     note: "~に" },
+  { id: "motsu",      romaji: "motsu",          type: "u",   en: "to carry; to hold",                     kana: "もつ",         kanji: "持つ",     note: "~を" },
+  { id: "yasumu",     romaji: "yasumu",         type: "u",   en: "to be absent (from…); to rest",         kana: "やすむ",       kanji: "休む",     note: "be absent from: ~を" },
+  { id: "utau",       romaji: "utau",           type: "u",   en: "to sing",                               kana: "うたう",       kanji: "歌う",     note: "~を" },
+  { id: "kaburu",     romaji: "kaburu",         type: "u",   en: "to put on (a hat)",                     kana: "かぶる",       kanji: "",         note: "~を" },
+  { id: "haku",       romaji: "haku",           type: "u",   en: "to put on (items below your waist)",    kana: "はく",         kanji: "履く",     note: "~を" },
+  { id: "shiru",      romaji: "shiru",          type: "u",   en: "to get to know",                        kana: "しる",         kanji: "知る",     note: "~を" },
+  { id: "shitte",     romaji: "shitte imasu",   type: "u",   en: "I know",                                kana: "しっています", kanji: "知っています", alt: ["shitte iru"] },
+  { id: "shirimasen", romaji: "shirimasen",     type: "u",   en: "I do not know",                         kana: "しりません",   kanji: "知りません",   alt: ["shiranai"], note: "not しっていません" },
+  { id: "sumu",       romaji: "sumu",           type: "u",   en: "to live (reside)",                      kana: "すむ",         kanji: "住む",     note: "usually ~に すんでいます" },
+  { id: "hataraku",   romaji: "hataraku",       type: "u",   en: "to work",                               kana: "はたらく",     kanji: "働く" },
+  { id: "futoru",     romaji: "futoru",         type: "u",   en: "to gain weight",                        kana: "ふとる",       kanji: "太る" },
+  { id: "futotte",    romaji: "futotte imasu",  type: "u",   en: "to be on the heavy side; overweight",   kana: "ふとっています", kanji: "太っています", alt: ["futotte iru"] },
+  { id: "arau",       romaji: "arau",           type: "u",   en: "to wash",                               kana: "あらう",       kanji: "洗う",     note: "~を" },
+  { id: "iu",         romaji: "iu",             type: "u",   en: "to say",                                kana: "いう",         kanji: "言う",     alt: ["yuu"] },
+  { id: "iru-need",   romaji: "iru",            type: "u",   en: "to need",                               kana: "いる",         kanji: "要る",     note: "~が" },
+  { id: "osokunaru",  romaji: "osoku naru",     type: "u",   en: "to be late",                            kana: "おそくなる",   kanji: "遅くなる" },
+  { id: "ofuro",      romaji: "ofuro ni hairu", type: "u",   en: "to take a bath",                        kana: "おふろにはいる", kanji: "お風呂に入る", alt: ["furo ni hairu"] },
+  { id: "omou",       romaji: "omou",           type: "u",   en: "to think",                              kana: "おもう",       kanji: "思う" },
+  { id: "kiru-cut",   romaji: "kiru",           type: "u",   en: "to cut",                                kana: "きる",         kanji: "切る",     note: "~を" },
+  { id: "tsukuru",    romaji: "tsukuru",        type: "u",   en: "to make",                               kana: "つくる",       kanji: "作る",     note: "~を" },
+  { id: "furu",       romaji: "furu",           type: "u",   en: "to fall (rain/snow)",                   kana: "（あめ／ゆきが）ふる", kanji: "雨／雪が降る", alt: ["ame ga furu", "yuki ga furu"] },
+  { id: "motteiku",   romaji: "motte iku",      type: "u",   en: "to take (a thing)",                     kana: "もっていく",   kanji: "持っていく", note: "~を" },
+
+  // Ru-verbs
+  { id: "okiru",      romaji: "okiru",          type: "ru",  en: "to get up",                             kana: "おきる",       kanji: "起きる" },
+  { id: "taberu",     romaji: "taberu",         type: "ru",  en: "to eat",                                kana: "たべる",       kanji: "食べる",   note: "~を" },
+  { id: "neru",       romaji: "neru",           type: "ru",  en: "to sleep; to go to sleep",              kana: "ねる",         kanji: "寝る" },
+  { id: "miru",       romaji: "miru",           type: "ru",  en: "to see; to look at; to watch",          kana: "みる",         kanji: "見る",     note: "~を" },
+  { id: "iru-exist",  romaji: "iru",            type: "ru",  en: "(a person) is in…; stays at…",          kana: "いる",         kanji: "",         note: "for people and animals; for things use ある" },
+  { id: "dekakeru",   romaji: "dekakeru",       type: "ru",  en: "to go out",                             kana: "でかける",     kanji: "出かける" },
+  { id: "akeru",      romaji: "akeru",          type: "ru",  en: "to open (something)",                   kana: "あける",       kanji: "開ける",   note: "~を" },
+  { id: "shimeru",    romaji: "shimeru",        type: "ru",  en: "to close (something)",                  kana: "しめる",       kanji: "閉める",   note: "~を" },
+  { id: "oshieru",    romaji: "oshieru",        type: "ru",  en: "to teach; to instruct",                 kana: "おしえる",     kanji: "教える",   note: "person に thing を" },
+  { id: "wasureru",   romaji: "wasureru",       type: "ru",  en: "to forget; to leave behind",            kana: "わすれる",     kanji: "忘れる",   note: "~を" },
+  { id: "oriru",      romaji: "oriru",          type: "ru",  en: "to get off",                            kana: "おりる",       kanji: "降りる",   note: "~を" },
+  { id: "kariru",     romaji: "kariru",         type: "ru",  en: "to borrow",                             kana: "かりる",       kanji: "借りる",   note: "person に thing を" },
+  { id: "shawaa",     romaji: "shawaa o abiru", type: "ru",  en: "to take a shower",                      kana: "シャワーをあびる", kanji: "シャワーを浴びる", alt: ["shawa o abiru"] },
+  { id: "tsukeru",    romaji: "tsukeru",        type: "ru",  en: "to turn on",                            kana: "つける",       kanji: "",         note: "~を" },
+  { id: "kakeru",     romaji: "kakeru",         type: "ru",  en: "to put on (glasses)",                   kana: "（めがねを）かける", kanji: "眼鏡をかける", alt: ["megane o kakeru"] },
+  { id: "kiru-wear",  romaji: "kiru",           type: "ru",  en: "to put on (clothes above your waist)",  kana: "きる",         kanji: "着る",     note: "~を" },
+  { id: "yaseru",     romaji: "yaseru",         type: "ru",  en: "to lose weight",                        kana: "やせる",       kanji: "" },
+  { id: "yasete",     romaji: "yasete imasu",   type: "ru",  en: "to be thin",                            kana: "やせています", kanji: "",         alt: ["yasete iru"] },
+  { id: "suteru",     romaji: "suteru",         type: "ru",  en: "to throw away",                         kana: "すてる",       kanji: "捨てる",   note: "~を" },
+  { id: "hajimeru",   romaji: "hajimeru",       type: "ru",  en: "to begin (something)",                  kana: "はじめる",     kanji: "始める",   note: "~を" },
+
+  // Irregular verbs
+  { id: "kuru",       romaji: "kuru",           type: "irr", en: "to come",                               kana: "くる",         kanji: "来る",     note: "destination に/へ" },
+  { id: "suru",       romaji: "suru",           type: "irr", en: "to do",                                 kana: "する",         kanji: "",         note: "~を" },
+  { id: "benkyou",    romaji: "benkyou suru",   type: "irr", en: "to study",                              kana: "べんきょうする", kanji: "勉強する", note: "~を" },
+  { id: "denwa",      romaji: "denwa suru",     type: "irr", en: "to call (on the phone)",                kana: "でんわする",   kanji: "電話する", note: "~に" },
+  { id: "tsuretekuru",romaji: "tsurete kuru",   type: "irr", en: "to bring (a person)",                   kana: "つれてくる",   kanji: "連れてくる", note: "~を" },
+  { id: "mottekuru",  romaji: "motte kuru",     type: "irr", en: "to bring (a thing)",                    kana: "もってくる",   kanji: "持ってくる", note: "~を" },
+  { id: "kekkon",     romaji: "kekkon suru",    type: "irr", en: "to get married",                        kana: "けっこんする", kanji: "結婚する", note: "~と" },
+  { id: "unten",      romaji: "unten suru",     type: "irr", en: "to drive",                              kana: "うんてんする", kanji: "運転する", note: "~を" },
+  { id: "sentaku",    romaji: "sentaku suru",   type: "irr", en: "to do laundry",                         kana: "せんたくする", kanji: "洗濯する" },
+  { id: "souji",      romaji: "souji suru",     type: "irr", en: "to clean",                              kana: "そうじする",   kanji: "掃除する", note: "~を" },
+  { id: "ryouri",     romaji: "ryouri suru",    type: "irr", en: "to cook",                               kana: "りょうりする", kanji: "料理する" },
+];
+
+// Sets: lists of verb ids. Sets 1–7 are u-verbs, 8–10 ru-verbs, 11–12 irregular.
+const SETS = {
+  1:  { title: "U · Coming & going",          ids: ["iku", "kaeru", "au", "noru", "hairu", "isogu", "motteiku"] },
+  2:  { title: "U · Daily life",              ids: ["nomu", "kau", "tsukuru", "arau", "ofuro", "yasumu", "hataraku"] },
+  3:  { title: "U · Talking & thinking",      ids: ["kiku", "hanasu", "yomu", "kaku", "iu", "omou", "wakaru"] },
+  4:  { title: "U · Free time",               ids: ["oyogu", "asobu", "utau", "toru", "yaru", "tabako"] },
+  5:  { title: "U · Using things",            ids: ["kaesu", "kesu", "tsukau", "motsu", "kiru-cut", "tetsudau", "matsu"] },
+  6:  { title: "U · Body & clothes",          ids: ["suwaru", "tatsu", "kaburu", "haku", "futoru", "futotte", "shinu"] },
+  7:  { title: "U · Being, knowing & living", ids: ["aru", "iru-need", "shiru", "shitte", "shirimasen", "sumu", "osokunaru", "furu"] },
+  8:  { title: "Ru · Daily routine",          ids: ["okiru", "taberu", "neru", "miru", "iru-exist", "dekakeru", "shawaa"] },
+  9:  { title: "Ru · Doing things",           ids: ["akeru", "shimeru", "tsukeru", "oshieru", "wasureru", "kariru", "hajimeru"] },
+  10: { title: "Ru · Getting off, wearing & weight", ids: ["oriru", "suteru", "kiru-wear", "kakeru", "yaseru", "yasete"] },
+  11: { title: "Irregular · Come & do",       ids: ["kuru", "suru", "tsuretekuru", "mottekuru", "benkyou", "denwa"] },
+  12: { title: "Irregular · する verbs",      ids: ["kekkon", "unten", "sentaku", "souji", "ryouri"] },
+};
+
+const TYPE_LABEL = { u: "u-verb", ru: "ru-verb", irr: "irregular verb" };
+
+// Every accepted spelling: the answer and its alts, with "o" also as "wo"
+// and "benkyou suru" also as "benkyou o suru".
+function accepted(v) {
+  const out = new Set();
+  for (const base of [v.romaji].concat(v.alt || [])) {
+    const forms = [base];
+    const m = base.match(/^(\S+) suru$/);
+    if (m) forms.push(`${m[1]} o suru`);
+    for (const f of forms) {
+      out.add(f);
+      out.add(f.replace(/\bo\b/g, "wo"));
+    }
+  }
+  return [...out];
+}
+
+// Lowercase, drop spaces/punctuation and accept macrons,
+// so "Motte Iku" == "motteiku" and "benkyō suru" == "benkyou suru".
+function normalize(s) {
+  return s.toLowerCase()
+    .replace(/ā/g, "aa").replace(/ī/g, "ii").replace(/ū/g, "uu")
+    .replace(/ē/g, "ei").replace(/ō/g, "ou")
+    .replace(/[\s.!?'’。！？()（）-]/g, "");
+}
+
+// ---------------------------------------------------------------------------
+// STATE
+// ---------------------------------------------------------------------------
+const VERB = Object.fromEntries(VERBS.map(v => [v.id, v]));
+const STORAGE_KEY = "verbVocabDrill.selectedItems";
+
+let selected = loadSaved();
+let state = null;
+
+function loadSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (Array.isArray(saved)) {
+      const valid = saved.filter(id => !!VERB[id]);
+      if (valid.length) return new Set(valid);
+    }
+  } catch (_) {}
+  return new Set(SETS[1].ids);
+}
+function saveSelection() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...selected])); } catch (_) {}
+}
+
+function chosenSets() {
+  return Object.keys(SETS).filter(n => SETS[n].ids.some(id => selected.has(id)));
+}
+function chosenItems() {
+  return Object.values(SETS).flatMap(s => s.ids).filter(id => selected.has(id));
+}
+function setsLabel(sets) {
+  return (sets.length === 1 ? "Set " : "Sets ") + sets.join(" + ");
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// items: ids to drill; label: shown in the top bar
+function newSession(items, label) {
+  state = {
+    items, label,
+    queue: [],
+    round: 0,
+    current: null,
+    last: null,
+    awaitingNext: false,
+    correct: 0,
+    total: 0,
+    history: [],
+  };
+  nextRound();
+}
+
+function nextRound() {
+  const q = shuffle(state.items);
+  if (q.length > 1 && q[0] === state.last) [q[0], q[1]] = [q[1], q[0]];
+  state.queue = q;
+  state.round++;
+}
+
+function nextItem() {
+  if (state.queue.length === 0) nextRound();
+  state.current = state.queue.shift();
+  state.last = state.current;
+}
+
+// ---------------------------------------------------------------------------
+// UI
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+
+function show(screen) {
+  for (const s of ["pick", "drill", "summary"]) {
+    $("screen-" + s).classList.toggle("hidden", s !== screen);
+  }
+}
+
+function renderSetList() {
+  const wrap = $("set-list");
+  wrap.innerHTML = "";
+  for (const num of Object.keys(SETS)) {
+    const { title, ids } = SETS[num];
+    const ticked = ids.filter(id => selected.has(id)).length;
+
+    const card = document.createElement("div");
+    card.className = "set-card" + (ticked ? " selected" : "");
+
+    const head = document.createElement("label");
+    head.className = "set-head";
+    const setCb = document.createElement("input");
+    setCb.type = "checkbox";
+    setCb.checked = ticked === ids.length;
+    setCb.indeterminate = ticked > 0 && ticked < ids.length;
+    setCb.onchange = () => {
+      ids.forEach(id => setCb.checked ? selected.add(id) : selected.delete(id));
+      onSelectionChange();
+    };
+    const name = document.createElement("strong");
+    name.textContent = "Set " + num;
+    const sub = document.createElement("small");
+    sub.textContent = title;
+    const count = document.createElement("span");
+    count.textContent = `${ticked} / ${ids.length}`;
+    head.append(setCb, name, sub, count);
+
+    // One checkbox per verb, labelled in English so the answer stays hidden
+    const list = document.createElement("div");
+    list.className = "item-list";
+    for (const id of ids) {
+      const row = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = selected.has(id);
+      cb.onchange = () => {
+        cb.checked ? selected.add(id) : selected.delete(id);
+        onSelectionChange();
+      };
+      const text = document.createElement("span");
+      text.textContent = VERB[id].en;
+      row.append(cb, text);
+      list.appendChild(row);
+    }
+
+    card.append(head, list);
+    wrap.appendChild(card);
+  }
+  updateCounts();
+}
+
+function onSelectionChange() {
+  saveSelection();
+  renderSetList();
+}
+
+function updateCounts() {
+  const sets = chosenSets();
+  const n = chosenItems().length;
+  const note = $("start-note");
+  note.textContent = n === 0
+    ? "Pick at least one verb."
+    : `${setsLabel(sets)} · ${n} verb${n === 1 ? "" : "s"}`;
+  note.classList.toggle("warn", n === 0);
+  $("start-btn").disabled = n === 0;
+}
+
+function startDrill() {
+  const items = chosenItems();
+  if (!items.length) return;
+  newSession(items, setsLabel(chosenSets()));
+  nextItem();
+  show("drill");
+  renderPrompt();
+}
+
+function renderPrompt() {
+  const v = VERB[state.current];
+  const pos = state.items.length - state.queue.length;
+  $("progress").textContent =
+    `${state.label} · Round ${state.round} · ${pos} / ${state.items.length}`;
+  $("score").textContent = `${state.correct} / ${state.total}`;
+  $("english").textContent = v.en;
+
+  const input = $("answer");
+  input.value = "";
+  input.readOnly = false;
+  $("go-btn").textContent = "Check";
+  input.focus();
+  $("feedback").className = "feedback hidden";
+  $("hint").textContent = "Press Enter to check." + Voice.hintSuffix;
+  state.awaitingNext = false;
+}
+
+// Why a wrong answer is wrong, when we can tell: a polite -masu form, or
+// another verb from the list.
+function wrongNote(v, g) {
+  const other = VERBS.find(o => o.id !== v.id && accepted(o).some(a => normalize(a) === g));
+  if (other) return ` — ${other.romaji} (${other.kana}) means “${other.en}”.`;
+  if (g.endsWith("masu") || g.endsWith("masen")) return " — give the dictionary (plain) form, not the -masu form.";
+  return "";
+}
+
+function checkAnswer() {
+  const input = $("answer");
+  const given = input.value.trim();
+  if (!given) return;
+
+  const v = VERB[state.current];
+  const g = normalize(given);
+  const ok = accepted(v).some(a => normalize(a) === g);
+  const exp = v.romaji;
+  const note = ok ? "" : wrongNote(v, g);
+
+  state.total++;
+  if (ok) state.correct++;
+  state.history.push({ id: v.id, given, expected: exp, ok });
+
+  const fb = $("feedback");
+  fb.className = "feedback " + (ok ? "ok" : "bad");
+  fb.textContent = ok ? `✅ Correct: ${exp}` : `❌ Not quite. Correct answer: ${exp}${note}`;
+  const jp = document.createElement("span");
+  jp.className = "jp";
+  jp.textContent = [v.kana, v.kanji].filter(Boolean).join("  ·  ")
+    + `  ·  ${TYPE_LABEL[v.type]}` + (v.note ? `  ·  ${v.note}` : "");
+  fb.appendChild(jp);
+
+  input.readOnly = true;
+  $("go-btn").textContent = "Next";
+  $("score").textContent = `${state.correct} / ${state.total}`;
+  $("hint").textContent = state.queue.length === 0
+    ? "Round complete! Press Enter to start the next round."
+    : "Press Enter to continue.";
+  state.awaitingNext = true;
+}
+
+function advance() {
+  nextItem();
+  renderPrompt();
+}
+
+function endSession() {
+  show("summary");
+  const { correct, total, history } = state;
+  $("final-score").textContent = `${correct} / ${total}`;
+  const pct = total ? Math.round((correct / total) * 100) : 0;
+  $("final-detail").textContent = total
+    ? `${pct}% correct in ${state.label}.`
+    : `No answers yet in ${state.label}.`;
+
+  const missed = history.filter(h => !h.ok);
+  const missedIds = [...new Set(missed.map(m => m.id))];
+  const missedBtn = $("missed-btn");
+  missedBtn.classList.toggle("hidden", missedIds.length === 0);
+  missedBtn.onclick = () => {
+    newSession(missedIds, "Missed");
+    nextItem();
+    show("drill");
+    renderPrompt();
+  };
+
+  const wrap = $("missed-wrap");
+  wrap.innerHTML = "";
+  if (total && missed.length === 0) {
+    const p = document.createElement("p");
+    p.textContent = "No mistakes — perfect run! 🎉";
+    wrap.appendChild(p);
+    return;
+  }
+  if (missed.length === 0) return;
+
+  const h = document.createElement("h2");
+  h.textContent = "What you missed";
+  const table = document.createElement("table");
+  table.innerHTML =
+    "<thead><tr><th>English</th><th>You typed</th><th>Correct</th></tr></thead>";
+  const tbody = document.createElement("tbody");
+  for (const m of missed) {
+    const tr = document.createElement("tr");
+    for (const [text, cls] of [[VERB[m.id].en, ""], [m.given, "wrong"], [m.expected, "right"]]) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      if (cls) td.className = cls;
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  wrap.append(h, table);
+}
+
+// ---------------------------------------------------------------------------
+// EVENTS
+// ---------------------------------------------------------------------------
+function goAction() {
+  if (state.awaitingNext) advance();
+  else checkAnswer();
+}
+// Keep focus on the answer box when the button is tapped, so the phone keyboard stays open.
+$("go-btn").addEventListener("pointerdown", e => e.preventDefault());
+$("go-btn").onclick = () => { goAction(); $("answer").focus(); };
+
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if ($("screen-drill").classList.contains("hidden")) return;
+  e.preventDefault();
+  goAction();
+});
+
+$("all-btn").onclick = () => { VERBS.forEach(v => selected.add(v.id)); onSelectionChange(); };
+$("none-btn").onclick = () => { selected.clear(); onSelectionChange(); };
+// Speak the answer: a 🎤 button beside the answer box (see voice.js).
+Voice.attach({
+  accepted: () => accepted(VERB[state.current]),
+  norm: normalize,
+  awaitingNext: () => state.awaitingNext,
+  goAction,
+});
+
+$("end-btn").onclick = endSession;
+$("again-btn").onclick = startDrill;
+$("pick-btn").onclick = () => { show("pick"); renderSetList(); };
+$("start-btn").onclick = startDrill;
+
+renderSetList();
+show("pick");
+</script>
+</body>
+</html>
