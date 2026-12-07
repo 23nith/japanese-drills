@@ -142,7 +142,7 @@
   <!-- Screen 1: setup -->
   <section id="screen-pick">
     <h1>Japanese Verb Vocabulary Drill</h1>
-    <p class="sub">You get the English meaning; type the Japanese verb in its dictionary form, in romaji (e.g. <em>taberu</em>, not <em>tabemasu</em>).</p>
+    <p class="sub" data-reverse="You get the Japanese verb in romaji; type what it means in English (e.g. <em>to eat</em> or just <em>eat</em>). If your wording differs from the list, you decide whether it counts.">You get the English meaning; type the Japanese verb in its dictionary form, in romaji (e.g. <em>taberu</em>, not <em>tabemasu</em>).</p>
 
     <p class="step">Choose one or more sets</p>
     <div class="link-btns">
@@ -162,7 +162,7 @@
       <span id="progress"></span>
       <span>Score: <strong id="score"></strong></span>
     </div>
-    <div class="label">English</div>
+    <div class="label" id="prompt-label">English</div>
     <div class="english" id="english"></div>
 
     <input type="text" id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type the verb in romaji…">
@@ -191,6 +191,7 @@
 </div>
 
 <script src="../voice.js"></script>
+<script src="../direction.js"></script>
 <script>
 // ============================================================================
 // VERB LIST (from nihonggo-tutor/Word Bank/verbs.txt)
@@ -528,15 +529,18 @@ function renderPrompt() {
   $("progress").textContent =
     `${state.label} · Round ${state.round} · ${pos} / ${state.items.length}`;
   $("score").textContent = `${state.correct} / ${state.total}`;
-  $("english").textContent = v.en;
+  const rev = Direction.reverse;
+  $("prompt-label").textContent = rev ? "Romaji" : "English";
+  $("english").textContent = rev ? v.romaji : v.en;
 
   const input = $("answer");
+  input.placeholder = rev ? "Type the meaning in English…" : "Type the verb in romaji…";
   input.value = "";
   input.readOnly = false;
   $("go-btn").textContent = "Check";
   input.focus();
   $("feedback").className = "feedback hidden";
-  $("hint").textContent = "Press Enter to check." + Voice.hintSuffix;
+  $("hint").textContent = "Press Enter to check." + Direction.hintSuffix();
   state.awaitingNext = false;
 }
 
@@ -555,18 +559,25 @@ function checkAnswer() {
   if (!given) return;
 
   const v = VERB[state.current];
+  const rev = Direction.reverse;
   const g = normalize(given);
-  const ok = accepted(v).some(a => normalize(a) === g);
-  const exp = v.romaji;
-  const note = ok ? "" : wrongNote(v, g);
+  // Reversed: any meaning of a verb spelled the same counts (kiru = cut / wear)
+  const ok = rev
+    ? Direction.matchWord(given, VERBS.filter(o => normalize(o.romaji) === normalize(v.romaji)).map(o => o.en))
+    : accepted(v).some(a => normalize(a) === g);
+  const exp = rev ? v.en : v.romaji;
+  const note = ok || rev ? "" : wrongNote(v, g);
 
   state.total++;
   if (ok) state.correct++;
-  state.history.push({ id: v.id, given, expected: exp, ok });
+  state.history.push({ id: v.id, given, expected: exp, ok, rev });
 
   const fb = $("feedback");
   fb.className = "feedback " + (ok ? "ok" : "bad");
-  fb.textContent = ok ? `✅ Correct: ${exp}` : `❌ Not quite. Correct answer: ${exp}${note}`;
+  fb.textContent = "";
+  const head = document.createElement("span");
+  head.textContent = ok ? "✅ Correct: " : "❌ Not quite. Correct answer: ";
+  fb.append(head, exp + note);
   const jp = document.createElement("span");
   jp.className = "jp";
   jp.textContent = [v.kana, v.kanji].filter(Boolean).join("  ·  ")
@@ -580,6 +591,7 @@ function checkAnswer() {
     ? "Round complete! Press Enter to start the next round."
     : "Press Enter to continue.";
   state.awaitingNext = true;
+  if (rev && !ok) Direction.selfGrade(state, head);
 }
 
 function advance() {
@@ -620,12 +632,14 @@ function endSession() {
   const h = document.createElement("h2");
   h.textContent = "What you missed";
   const table = document.createElement("table");
-  table.innerHTML =
-    "<thead><tr><th>English</th><th>You typed</th><th>Correct</th></tr></thead>";
+  table.innerHTML = Direction.reverse
+    ? "<thead><tr><th>Romaji</th><th>You typed</th><th>Meaning</th></tr></thead>"
+    : "<thead><tr><th>English</th><th>You typed</th><th>Correct</th></tr></thead>";
   const tbody = document.createElement("tbody");
   for (const m of missed) {
     const tr = document.createElement("tr");
-    for (const [text, cls] of [[VERB[m.id].en, ""], [m.given, "wrong"], [m.expected, "right"]]) {
+    const prompt = m.rev ? VERB[m.id].romaji : VERB[m.id].en;
+    for (const [text, cls] of [[prompt, ""], [m.given, "wrong"], [m.expected, "right"]]) {
       const td = document.createElement("td");
       td.textContent = text;
       if (cls) td.className = cls;

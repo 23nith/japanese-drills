@@ -148,7 +148,7 @@
   <!-- Screen 1: setup -->
   <section id="screen-pick">
     <h1>Japanese Adverb Drill</h1>
-    <p class="sub">Read the English sentence and say it in Japanese, paying attention to the adverb: which one fits, where it goes, and whether it needs a negative verb. Type in romaji (kana also works for single adverbs). Spaces and commas are optional.</p>
+    <p class="sub" data-reverse="You get a Japanese sentence in romaji; type it in English. In <em>Fill in the adverb</em>, type just what the marked adverb means. If your wording doesn't match the model, you compare the two and decide.">Read the English sentence and say it in Japanese, paying attention to the adverb: which one fits, where it goes, and whether it needs a negative verb. Type in romaji (kana also works for single adverbs). Spaces and commas are optional.</p>
 
     <p class="step">1 · Drill type</p>
     <div class="seg" id="type-seg">
@@ -217,6 +217,7 @@
 
 <script src="sentences.js"></script>
 <script src="../voice.js"></script>
+<script src="../direction.js"></script>
 <script>
 // ===========================================================================
 // ANSWER MATCHING
@@ -618,9 +619,13 @@ function refresh() {
   note.textContent = n ? `${n} sentence${n === 1 ? "" : "s"} selected.` : "Pick at least one adverb.";
   note.classList.toggle("warn", n === 0);
   $("start-btn").disabled = n === 0;
-  $("type-note").textContent = dtype === "full"
-    ? "Translate the whole English sentence into Japanese."
-    : "The Japanese sentence is shown with the adverb missing: type just the adverb.";
+  $("type-note").textContent = Direction.reverse
+    ? (dtype === "full"
+      ? "Translate the whole romaji sentence into English."
+      : "The romaji sentence is shown with the adverb marked: type what the adverb means.")
+    : (dtype === "full"
+      ? "Translate the whole English sentence into Japanese."
+      : "The Japanese sentence is shown with the adverb missing: type just the adverb.");
 }
 
 function onChange() { save(); refresh(); }
@@ -651,12 +656,17 @@ function render() {
   $("progress").textContent =
     (state.round > 1 ? `Round ${state.round} · ` : "") + `${done} / ${state.roundSize}`;
   $("score").textContent = `${state.correct} / ${state.total}`;
-  $("task-label").textContent = fill ? "Fill in the adverb" : "Translate into romaji";
+  const rev = Direction.reverse;
+  $("task-label").textContent = rev
+    ? (fill ? "What does the marked adverb mean?" : "Translate into English")
+    : (fill ? "Fill in the adverb" : "Translate into romaji");
   $("mode-label").textContent = state.mode === "polite" ? "polite (desu / masu)" : "plain (da / dictionary form)";
-  renderEnglish(s);
+  if (rev && fill) fillWith($("english"), s.accepted[state.mode][0], s.adv, true, false);  // adverb marked
+  else if (rev) $("english").textContent = s.accepted[state.mode][0];
+  else renderEnglish(s);
 
-  $("blank-wrap").classList.toggle("hidden", !fill);
-  if (fill) {
+  $("blank-wrap").classList.toggle("hidden", !fill || rev);
+  if (fill && !rev) {
     fillWith($("blank-ro"), s.accepted[state.mode][0], s.adv, true, true);
     fillWith($("blank-jp"), s.jpFor[state.mode], ADV[s.adv].kana, false, true);
   }
@@ -667,10 +677,12 @@ function render() {
   input.value = "";
   input.readOnly = false;
   $("go-btn").textContent = "Check";
-  input.placeholder = fill ? "Type the missing adverb…" : "Type the sentence in romaji…";
+  input.placeholder = rev
+    ? (fill ? "Type the adverb's meaning in English…" : "Type the sentence in English…")
+    : (fill ? "Type the missing adverb…" : "Type the sentence in romaji…");
   input.focus();
   $("feedback").className = "feedback hidden";
-  $("hint").textContent = "Press Enter to check." + Voice.hintSuffix;
+  $("hint").textContent = "Press Enter to check." + Direction.hintSuffix();
   $("hint-btn").disabled = false;
   $("skip-btn").disabled = false;
   state.awaitingNext = false;
@@ -707,7 +719,9 @@ function showHint() {
   const s = state.current;
   const a = ADV[s.adv];
   const chips = [ADVERBS[a.group].label, `“${a.en}”`];
-  if (state.type === "fill") chips.push(`starts with ${s.adv[0]}… (${a.kana.length} kana)`);
+  if (Direction.reverse && state.type === "fill") chips[1] = `starts with ${a.en[0]}…`;
+  else if (Direction.reverse) chips[1] = `${s.adv} = ${a.en}`;
+  else if (state.type === "fill") chips.push(`starts with ${s.adv[0]}… (${a.kana.length} kana)`);
   else chips.push(`starts with ${s.adv[0]}…`);
   const wrap = $("tags");
   for (const text of chips) {
@@ -738,13 +752,16 @@ function finish(given) {
   const s = state.current;
   const fill = state.type === "fill";
   const accepted = s.accepted[state.mode];
-  const verdict = !given ? null : fill ? judgeFill(given, s.adv) : judge(given, accepted);
+  const rev = Direction.reverse;
+  const verdict = !given ? null
+    : rev ? ((fill ? Direction.matchWord(given, ADV[s.adv].en) : Direction.matchSentence(given, s.en)) ? "exact" : null)
+    : fill ? judgeFill(given, s.adv) : judge(given, accepted);
   const ok = verdict !== null;
   const model = accepted[0];
 
   state.total++;
   if (ok) state.correct++;
-  state.history.push({ item: s, mode: state.mode, type: state.type, given: given || "(skipped)", ok });
+  state.history.push({ item: s, mode: state.mode, type: state.type, given: given || "(skipped)", ok, rev });
 
   const fb = $("feedback");
   fb.className = "feedback " + (ok ? "ok" : "bad");
@@ -755,11 +772,13 @@ function finish(given) {
     : (given ? "❌ Not quite. Correct answer: " : "Answer: ");
   const ans = document.createElement("span");
   ans.className = "answer";
-  fillWith(ans, model, s.adv, true, false);
+  if (rev) ans.textContent = fill ? ADV[s.adv].en : s.en;
+  else fillWith(ans, model, s.adv, true, false);
   fb.append(head, ans);
+  if (rev) fillWith(addNote(fb, "", "note"), model, s.adv, true, false);
   fillWith(addNote(fb, "", "jp"), s.jpFor[state.mode], ADV[s.adv].kana, false, false);
 
-  if (!fill) {
+  if (!fill && !rev) {
     const others = uniq(accepted.slice(1));
     if (others.length)
       addNote(fb, "Also accepted: " + others.slice(0, 4).join(" · ") + (others.length > 4 ? " …" : ""));
@@ -777,6 +796,7 @@ function finish(given) {
   $("score").textContent = `${state.correct} / ${state.total}`;
   $("hint").textContent = "Press Enter to continue.";
   state.awaitingNext = true;
+  if (rev && given && !ok) Direction.selfGrade(state, head);
 }
 
 function check() {
@@ -816,12 +836,19 @@ function endSession() {
   h.textContent = "What you missed";
   h.style.marginTop = "18px";
   const table = document.createElement("table");
-  table.innerHTML = "<thead><tr><th>English</th><th>You typed</th><th>Correct</th></tr></thead>";
+  table.innerHTML = Direction.reverse
+    ? "<thead><tr><th>Romaji</th><th>You typed</th><th>English</th></tr></thead>"
+    : "<thead><tr><th>English</th><th>You typed</th><th>Correct</th></tr></thead>";
   const tbody = document.createElement("tbody");
   for (const m of missed) {
     const tr = document.createElement("tr");
-    const cells = [
-      [m.item.en, "", `${m.item.adv} · ${m.type === "fill" ? "fill-in" : "sentence"} · ${m.mode}`],
+    const info = `${m.item.adv} · ${m.type === "fill" ? "fill-in" : "sentence"} · ${m.mode}`;
+    const cells = m.rev ? [
+      [m.item.accepted[m.mode][0], "", info],
+      [m.given, "wrong"],
+      [m.type === "fill" ? ADV[m.item.adv].en : m.item.en, "right", m.type === "fill" ? m.item.en : ""],
+    ] : [
+      [m.item.en, "", info],
       [m.given, "wrong"],
       [m.type === "fill" ? m.item.adv : m.item.accepted[m.mode][0], "right", m.item.jpFor[m.mode]],
     ];
@@ -910,6 +937,7 @@ for (const r of document.querySelectorAll('input[name="dtype"]')) {
 }
 
 renderPicker();
+Direction.onChange(refresh);
 show("pick");
 </script>
 </body>

@@ -150,7 +150,7 @@
   <!-- Screen 1: setup -->
   <section id="screen-pick">
     <h1>Japanese i- &amp; na-Adjective Drill</h1>
-    <p class="sub">Read the English sentence and type it in romaji. Watch how the adjective changes: i-adjectives and na-adjectives conjugate differently. Spaces and commas are optional.</p>
+    <p class="sub" data-reverse="You get a Japanese sentence in romaji; type it in English. Close wording counts too: if yours doesn't match the model sentence word for word, you compare the two and decide.">Read the English sentence and type it in romaji. Watch how the adjective changes: i-adjectives and na-adjectives conjugate differently. Spaces and commas are optional.</p>
 
     <p class="step">1 · Choose forms</p>
     <div id="groups-forms"></div>
@@ -182,7 +182,7 @@
       <span id="progress"></span>
       <span>Score: <strong id="score"></strong></span>
     </div>
-    <div class="label">Translate into romaji · <span class="mode" id="mode-label"></span></div>
+    <div class="label"><span id="task-label">Translate into romaji</span> · <span class="mode" id="mode-label"></span></div>
     <div class="english" id="english"></div>
     <div class="tags" id="tags"></div>
     <input type="text" id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type the sentence in romaji…">
@@ -214,6 +214,7 @@
 
 <script src="sentences.js"></script>
 <script src="../voice.js"></script>
+<script src="../direction.js"></script>
 <script>
 // ===========================================================================
 // ANSWER MATCHING
@@ -548,17 +549,21 @@ function render() {
     (state.round > 1 ? `Round ${state.round} · ` : "") + `${done} / ${state.roundSize}`;
   $("score").textContent = `${state.correct} / ${state.total}`;
   $("mode-label").textContent = state.mode === "polite" ? "polite (desu / masu)" : "plain (da / dictionary form)";
-  renderEnglish(s);
+  const rev = Direction.reverse;
+  $("task-label").textContent = rev ? "Translate into English" : "Translate into romaji";
+  if (rev) $("english").textContent = s.accepted[state.mode][0];
+  else renderEnglish(s);
   $("tags").innerHTML = "";
   state.hintShown = false;
 
   const input = $("answer");
   input.value = "";
   input.readOnly = false;
+  input.placeholder = rev ? "Type the sentence in English…" : "Type the sentence in romaji…";
   $("go-btn").textContent = "Check";
   input.focus();
   $("feedback").className = "feedback hidden";
-  $("hint").textContent = "Press Enter to check." + Voice.hintSuffix;
+  $("hint").textContent = "Press Enter to check." + Direction.hintSuffix();
   $("hint-btn").disabled = false;
   $("skip-btn").disabled = false;
   state.awaitingNext = false;
@@ -617,13 +622,16 @@ function addNote(fb, text, cls = "note") {
 function finish(given) {
   const s = state.current;
   const accepted = s.accepted[state.mode];
-  const verdict = given ? judge(given, accepted) : null;
+  const rev = Direction.reverse;
+  const verdict = !given ? null
+    : rev ? (Direction.matchSentence(given, s.en) ? "exact" : null)
+    : judge(given, accepted);
   const ok = verdict !== null;
-  const model = accepted[0];
+  const model = rev ? s.en : accepted[0];
 
   state.total++;
   if (ok) state.correct++;
-  state.history.push({ item: s, mode: state.mode, given: given || "(skipped)", ok });
+  state.history.push({ item: s, mode: state.mode, given: given || "(skipped)", ok, rev });
 
   const fb = $("feedback");
   fb.className = "feedback " + (ok ? "ok" : "bad");
@@ -638,7 +646,7 @@ function finish(given) {
   fb.append(head, ans);
   addNote(fb, s.jpFor[state.mode], "jp");
 
-  const others = uniq(accepted.slice(1));
+  const others = rev ? [] : uniq(accepted.slice(1));
   if (others.length)
     addNote(fb, "Also accepted: " + others.slice(0, 4).join(" · ") + (others.length > 4 ? " …" : ""));
   addNote(fb, "📘 " + RULES[s.type][TE_USES[s.f] ? "te" : s.f]);
@@ -653,6 +661,7 @@ function finish(given) {
   $("score").textContent = `${state.correct} / ${state.total}`;
   $("hint").textContent = "Press Enter to continue.";
   state.awaitingNext = true;
+  if (rev && given && !ok) Direction.selfGrade(state, head);
 }
 
 function check() {
@@ -691,12 +700,19 @@ function endSession() {
   h.textContent = "What you missed";
   h.style.marginTop = "18px";
   const table = document.createElement("table");
-  table.innerHTML = "<thead><tr><th>English</th><th>You typed</th><th>Correct</th></tr></thead>";
+  table.innerHTML = Direction.reverse
+    ? "<thead><tr><th>Romaji</th><th>You typed</th><th>English</th></tr></thead>"
+    : "<thead><tr><th>English</th><th>You typed</th><th>Correct</th></tr></thead>";
   const tbody = document.createElement("tbody");
   for (const m of missed) {
     const tr = document.createElement("tr");
-    const cells = [
-      [m.item.en, "", FORMS[m.item.f].split(" — ")[0] + " · " + m.mode],
+    const info = FORMS[m.item.f].split(" — ")[0] + " · " + m.mode;
+    const cells = m.rev ? [
+      [m.item.accepted[m.mode][0], "", info],
+      [m.given, "wrong"],
+      [m.item.en, "right", m.item.jpFor[m.mode]],
+    ] : [
+      [m.item.en, "", info],
       [m.given, "wrong"],
       [m.item.accepted[m.mode][0], "right", m.item.jpFor[m.mode]],
     ];

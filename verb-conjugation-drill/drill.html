@@ -160,7 +160,7 @@
   <!-- Screen 1: setup (pick verbs, then a set) -->
   <section id="screen-pick">
     <h1>Japanese Verb Form Drill</h1>
-    <p class="sub">Choose your verbs, then pick a set. Type each answer in romaji.</p>
+    <p class="sub" data-reverse="Choose your verbs, then pick a set. You get a conjugated verb in romaji; type what it means in English (e.g. <em>nomanakatta</em> → <em>didn't drink</em>), then compare with the verb and form and mark yourself.">Choose your verbs, then pick a set. Type each answer in romaji.</p>
 
     <p class="step">1 · Choose verbs</p>
     <div id="verb-groups"></div>
@@ -180,7 +180,7 @@
       <span id="set-indicator"></span>
       <span>Score: <strong id="score"></strong></span>
     </div>
-    <div class="form-label">Form</div>
+    <div class="form-label" id="form-label">Form</div>
     <div class="form-name" id="form-name"></div>
 
     <div class="prompt">
@@ -213,6 +213,7 @@
 </div>
 
 <script src="../voice.js"></script>
+<script src="../direction.js"></script>
 <script>
 // ===== ENGINE START =========================================================
 // VERB LIST
@@ -703,9 +704,11 @@ function renderPrompt() {
   $("set-indicator").textContent =
     `${setsLabel(state.sets)} · Round ${state.round} · ${pos} / ${state.roundSize}`;
   $("score").textContent = `${state.correct} / ${state.total}`;
-  $("form-name").textContent = FORM_LABELS[p.formKey];
-  $("verb").textContent = p.verb;
-  $("verb-meta").textContent = `${v.meaning} · ${v.type}`;
+  const rev = Direction.reverse;
+  $("form-label").textContent = rev ? "What does this mean?" : "Form";
+  $("form-name").textContent = rev ? p.answers[0] : FORM_LABELS[p.formKey];
+  $("verb").textContent = rev ? "" : p.verb;
+  $("verb-meta").textContent = rev ? "" : `${v.meaning} · ${v.type}`;
   const tag = $("register");
   tag.textContent = p.register;
   tag.className = "tag " + p.register;
@@ -713,10 +716,11 @@ function renderPrompt() {
   const input = $("answer");
   input.value = "";
   input.readOnly = false;
+  input.placeholder = rev ? "Type the meaning in English…" : "Type the form in romaji…";
   $("go-btn").textContent = "Check";
   input.focus();
   $("feedback").className = "feedback hidden";
-  $("hint").textContent = "Press Enter to check." + Voice.hintSuffix;
+  $("hint").textContent = "Press Enter to check." + Direction.hintSuffix();
   state.awaitingNext = false;
 }
 
@@ -726,22 +730,28 @@ function checkAnswer() {
   if (!given) return;
 
   const p = state.current;
-  const ok = p.answers.some(a => normalize(a) === normalize(given));
-  const expected = p.answers[0];
-  const also = p.answers.slice(1);
+  // Reversed: there's no one right English wording for a verb form, so you
+  // always compare with the verb's meaning and the form, and mark yourself.
+  const rev = Direction.reverse;
+  const ok = !rev && p.answers.some(a => normalize(a) === normalize(given));
+  const expected = rev
+    ? `${p.verb} (${VERBS[p.verb].meaning}) · ${FORM_LABELS[p.formKey]} · ${p.register}`
+    : p.answers[0];
+  const also = rev ? [] : p.answers.slice(1);
 
   state.total++;
   if (ok) state.correct++;
   state.history.push({
     formKey: p.formKey, verb: p.verb, register: p.register,
-    given, expected, ok,
+    given, expected, ok, rev, shown: p.answers[0],
   });
 
   const fb = $("feedback");
   fb.className = "feedback " + (ok ? "ok" : "bad");
-  let msg = ok ? `✅ Correct: ${expected}` : `❌ Not quite. Correct answer: ${expected}`;
-  if (also.length) msg += `  (also accepted: ${also.join(", ")})`;
-  fb.textContent = msg;
+  fb.textContent = "";
+  const head = document.createElement("span");
+  head.textContent = ok ? "✅ Correct: " : "❌ Not quite. Correct answer: ";
+  fb.append(head, expected + (also.length ? `  (also accepted: ${also.join(", ")})` : ""));
 
   input.readOnly = true;
   $("go-btn").textContent = "Next";
@@ -750,6 +760,7 @@ function checkAnswer() {
     ? "Round complete! Press Enter to start the next round."
     : "Press Enter to continue.";
   state.awaitingNext = true;
+  if (rev) Direction.selfGrade(state, head);
 }
 
 function advance() {
@@ -781,13 +792,15 @@ function endSession() {
   h.textContent = "What you missed";
   const table = document.createElement("table");
   table.innerHTML =
-    "<thead><tr><th>Form</th><th>Verb</th><th>You typed</th><th>Correct</th></tr></thead>";
+    (Direction.reverse
+      ? "<thead><tr><th>Romaji</th><th>Verb</th><th>You typed</th><th>Meaning</th></tr></thead>"
+      : "<thead><tr><th>Form</th><th>Verb</th><th>You typed</th><th>Correct</th></tr></thead>");
   const tbody = document.createElement("tbody");
   for (const m of missed) {
     const tr = document.createElement("tr");
     const cells = [
-      [FORM_LABELS[m.formKey], ""],
-      [`${m.verb} (${m.register})`, ""],
+      [m.rev ? `${m.shown} (${m.register})` : FORM_LABELS[m.formKey], ""],
+      [m.rev ? m.verb : `${m.verb} (${m.register})`, ""],
       [m.given, "wrong"],
       [m.expected, "right"],
     ];

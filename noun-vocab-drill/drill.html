@@ -159,7 +159,7 @@
   <!-- Screen 1: setup -->
   <section id="screen-pick">
     <h1>Japanese Noun Drill</h1>
-    <p class="sub">You get the English noun; type the Japanese in romaji.
+    <p class="sub" data-reverse="You get the Japanese noun in romaji; type what it means in English (e.g. <em>friend</em>). If your wording differs from the list, you decide whether it counts.">You get the English noun; type the Japanese in romaji.
       Long vowels can be typed either way (<em>koukou</em> or <em>kookoo</em>, <em>sensei</em> or <em>sensee</em>).</p>
 
     <p class="step">Choose one or more sets</p>
@@ -181,7 +181,7 @@
       <span id="progress"></span>
       <span>Score: <strong id="score"></strong></span>
     </div>
-    <div class="label">English</div>
+    <div class="label" id="prompt-label">English</div>
     <div class="english" id="english"></div>
 
     <input type="text" id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type the noun in romaji…">
@@ -210,6 +210,7 @@
 </div>
 
 <script src="../voice.js"></script>
+<script src="../direction.js"></script>
 <script>
 // ============================================================================
 // NOUN LIST (from nihonggo-tutor/Word Bank/nouns.txt)
@@ -765,15 +766,18 @@ function renderPrompt() {
   $("progress").textContent =
     `${state.label} · Round ${state.round} · ${pos} / ${state.items.length}`;
   $("score").textContent = `${state.correct} / ${state.total}`;
-  $("english").textContent = noun.en;
+  const rev = Direction.reverse;
+  $("prompt-label").textContent = rev ? "Romaji" : "English";
+  $("english").textContent = rev ? noun.romaji : noun.en;
 
   const input = $("answer");
+  input.placeholder = rev ? "Type the meaning in English…" : "Type the noun in romaji…";
   input.value = "";
   input.readOnly = false;
   $("go-btn").textContent = "Check";
   input.focus();
   $("feedback").className = "feedback hidden";
-  $("hint").textContent = "Press Enter to check." + Voice.hintSuffix;
+  $("hint").textContent = "Press Enter to check." + Direction.hintSuffix();
   state.awaitingNext = false;
 }
 
@@ -783,22 +787,27 @@ function checkAnswer() {
   if (!given) return;
 
   const noun = NOUN[state.current];
+  const rev = Direction.reverse;
   const g = normalize(given);
-  const ok = accepted(noun).some(a => normalize(a) === g);
-  const exp = noun.romaji;
+  // Reversed: any meaning of a noun spelled the same counts
+  const ok = rev
+    ? Direction.matchWord(given, NOUNS.filter(n => normalize(n.romaji) === normalize(noun.romaji)).map(n => n.en))
+    : accepted(noun).some(a => normalize(a) === g);
+  const exp = rev ? noun.en : noun.romaji;
 
   // Accepted via an alternate (e.g. "uchi" for house): still show the main word
-  const viaAlt = ok && normalize(exp) !== g;
+  const viaAlt = ok && !rev && normalize(exp) !== g;
 
   state.total++;
   if (ok) state.correct++;
-  state.history.push({ id: noun.id, given, expected: exp, ok });
+  state.history.push({ id: noun.id, given, expected: exp, ok, rev });
 
   const fb = $("feedback");
   fb.className = "feedback " + (ok ? "ok" : "bad");
-  fb.textContent = !ok ? `❌ Not quite. Correct answer: ${exp}`
-    : viaAlt ? `✅ Correct: ${given.toLowerCase()} (also: ${exp})`
-    : `✅ Correct: ${exp}`;
+  fb.textContent = "";
+  const head = document.createElement("span");
+  head.textContent = ok ? "✅ Correct: " : "❌ Not quite. Correct answer: ";
+  fb.append(head, viaAlt ? `${given.toLowerCase()} (also: ${exp})` : exp);
   const jp = document.createElement("span");
   jp.className = "jp";
   jp.textContent = [noun.kana, noun.kanji].filter(Boolean).join("  ·  ")
@@ -812,6 +821,7 @@ function checkAnswer() {
     ? "Round complete! Press Enter to start the next round."
     : "Press Enter to continue.";
   state.awaitingNext = true;
+  if (rev && !ok) Direction.selfGrade(state, head);
 }
 
 function advance() {
@@ -852,14 +862,17 @@ function endSession() {
   const h = document.createElement("h2");
   h.textContent = "What you missed";
   const table = document.createElement("table");
-  table.innerHTML =
-    "<thead><tr><th>English</th><th>You typed</th><th>Correct</th></tr></thead>";
+  table.innerHTML = Direction.reverse
+    ? "<thead><tr><th>Romaji</th><th>You typed</th><th>Meaning</th></tr></thead>"
+    : "<thead><tr><th>English</th><th>You typed</th><th>Correct</th></tr></thead>";
   const tbody = document.createElement("tbody");
   for (const m of missed) {
     const tr = document.createElement("tr");
     const n = NOUN[m.id];
-    const correctText = m.expected + "  (" + [n.kana, n.kanji].filter(Boolean).join(" · ") + ")";
-    for (const [text, cls] of [[n.en, ""], [m.given, "wrong"], [correctText, "right"]]) {
+    const jp = "  (" + [n.kana, n.kanji].filter(Boolean).join(" · ") + ")";
+    const prompt = m.rev ? n.romaji + jp : n.en;
+    const correctText = m.rev ? m.expected : m.expected + jp;
+    for (const [text, cls] of [[prompt, ""], [m.given, "wrong"], [correctText, "right"]]) {
       const td = document.createElement("td");
       td.textContent = text;
       if (cls) td.className = cls;
