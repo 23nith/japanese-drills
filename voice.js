@@ -18,6 +18,9 @@
 //     goAction,
 //   });
 //   Voice.hintSuffix   text to add after "Press Enter to check."
+//
+// When a drill is switched to Romaji → English (direction.js), the 🎤 listens
+// for English instead and puts what it heard straight into the answer box.
 
 (function () {
   const KUROMOJI_JS = "https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js";
@@ -201,10 +204,13 @@
   // --- listening ----------------------------------------------------------
   let active = null;
 
-  function recognizeOnce() {
+  // Drilling Romaji → English? (see direction.js)
+  const english = () => !!(window.Direction && window.Direction.reverse);
+
+  function recognizeOnce(lang) {
     return new Promise((resolve, reject) => {
       const rec = new Recognition();
-      rec.lang = "ja-JP";
+      rec.lang = lang;
       rec.interimResults = false;
       rec.continuous = false;
       rec.maxAlternatives = 5;
@@ -228,10 +234,15 @@
 
   // Listen once. → { heard, romaji: [one per alternative] } or null
   async function listen(onState = () => {}) {
+    if (english()) {                                   // no dictionary needed
+      onState("listening");
+      const alts = await recognizeOnce("en-US");
+      return alts && alts.length ? { heard: alts, romaji: alts } : null;
+    }
     const tok = getTokenizer();   // downloads while you speak
     tok.catch(() => {});
     onState("listening");
-    const alts = await recognizeOnce();
+    const alts = await recognizeOnce("ja-JP");
     if (!alts || !alts.length) return null;
     if (!tokenizerReady) { onState("loading"); await tok; }
     onState("thinking");
@@ -273,7 +284,9 @@
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "mic-btn";
-    btn.title = "Say the answer in Japanese";
+    const setTitle = () => { btn.title = `Say the answer in ${english() ? "English" : "Japanese"}`; };
+    setTitle();
+    btn.addEventListener("pointerenter", setTitle);
     btn.textContent = "🎤";
     row.append(input, btn);
 
@@ -299,9 +312,13 @@
         if (awaitingNext() || JSON.stringify(accepted()) !== key) return; // moved on meanwhile
         if (!result) { $("hint").textContent = "Didn't catch that. Tap 🎤 to try again."; return; }
         // Up to 5 guesses: use the first the drill accepts, else the top one.
-        const answers = accepted();
-        const texts = result.romaji.map(r => shape(r, answers, norm));
-        const i = Math.max(0, texts.findIndex(accepts));
+        let texts, i = 0;
+        if (english()) texts = result.romaji;           // the top guess, as heard
+        else {
+          const answers = accepted();
+          texts = result.romaji.map(r => shape(r, answers, norm));
+          i = Math.max(0, texts.findIndex(accepts));
+        }
         input.value = texts[i];
         goAction();
         const note = document.createElement("span");
@@ -318,6 +335,7 @@
   window.Voice = {
     supported: !!Recognition,
     hintSuffix: Recognition ? " Or tap 🎤 and say it in Japanese." : "",
+    hintSuffixEnglish: Recognition ? " Or tap 🎤 and say it in English." : "",
     attach, toRomaji, kanaToRomaji, segment, shape,
   };
 })();

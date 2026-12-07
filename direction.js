@@ -10,7 +10,7 @@
 //
 // In a drill (after the page's markup, before the drill's own script):
 //   Direction.reverse                true when drilling Romaji → English
-//   Direction.hintSuffix()           Voice.hintSuffix, or "" when reversed (no 🎤)
+//   Direction.hintSuffix()           Voice.hintSuffix (Japanese or English 🎤)
 //   Direction.matchWord(given, ens)  vocab: given fits one of the glosses in ens
 //                                    ("big; large", "to see / watch" …)
 //   Direction.matchSentence(given, en)  sentences: same words as en
@@ -36,7 +36,6 @@
     .dir-seg input { display: none; }
     .dir-seg label:has(input:checked) { background: var(--accent); color: #fff; }
     html[data-theme=dark] .dir-seg label:has(input:checked) { background: #c4523d; }
-    .dir-reverse .mic-btn { display: none; }
     .feedback.check { background: var(--line); color: var(--ink); }
     .grade-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
     .grade-row button {
@@ -207,7 +206,7 @@
 
   window.Direction = {
     get reverse() { return reverse; },
-    hintSuffix: () => reverse || !window.Voice ? "" : Voice.hintSuffix,
+    hintSuffix: () => !window.Voice ? "" : reverse ? Voice.hintSuffixEnglish : Voice.hintSuffix,
     matchWord, matchSentence, normEn, selfGrade,
     onChange(fn) { listeners.push(fn); },
   };
