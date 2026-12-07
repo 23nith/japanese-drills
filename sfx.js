@@ -1,9 +1,11 @@
-// sfx.js: a short chime when an answer is marked correct.
+// sfx.js: a short chime when an answer is marked correct, and a soft low
+// tone when it is marked wrong.
 //
-// The sound is made with Web Audio, so there are no audio files. It plays
-// whenever the drill's #feedback box turns green ("feedback ok"), which also
-// covers answers you count as right yourself (Y in Romaji → English mode).
-// A 🔊 / 🔇 button beside the theme button mutes it; that choice is remembered.
+// The sounds are made with Web Audio, so there are no audio files. They play
+// when the drill's #feedback box turns green ("feedback ok") or red
+// ("feedback bad"), which also covers answers you mark yourself (Y / N in
+// Romaji → English mode). A 🔊 / 🔇 button beside the theme button mutes
+// both; that choice is remembered.
 // Load it after the page's markup (it looks for #feedback).
 //
 // Phones: iOS only lets a page start audio during a tap or key press, but the
@@ -40,12 +42,13 @@
     document.addEventListener(type, unlock, { capture: true, passive: true });
   }
 
-  // One bell-like note: a sine with a soft overtone, quick attack, gentle fade.
-  function note(ac, freq, start, length, volume) {
+  // One note with a soft overtone, quick attack, gentle fade. The chime uses
+  // a bell-like sine; the wrong tone a mellow triangle.
+  function note(ac, freq, start, length, volume, type = "sine") {
     for (const [mult, vol] of [[1, volume], [2, volume * 0.25]]) {
       const osc = ac.createOscillator();
       const gain = ac.createGain();
-      osc.type = "sine";
+      osc.type = type;
       osc.frequency.value = freq * mult;
       gain.gain.setValueAtTime(0.0001, start);
       gain.gain.exponentialRampToValueAtTime(vol, start + 0.01);
@@ -66,15 +69,27 @@
     note(ac, 1760, t + 0.09, 0.35, 0.18);
   }
 
-  // Play when #feedback becomes "ok" (not again while it stays ok).
+  // Falling two-note tone (A3 → F3): low and soft, not a buzzer.
+  function wrong() {
+    if (!on) return;
+    const ac = audio();
+    if (!ac) return;
+    const t = ac.currentTime + 0.01;
+    note(ac, 220, t, 0.16, 0.22, "triangle");
+    note(ac, 174.6, t + 0.12, 0.32, 0.22, "triangle");
+  }
+
+  // Play when #feedback turns "ok" or "bad" (once, not again while it stays).
   function watch() {
     const fb = document.getElementById("feedback");
     if (!fb) return;
-    let wasOk = fb.classList.contains("ok");
+    const result = () => fb.classList.contains("hidden") ? null
+      : fb.classList.contains("ok") ? "ok" : fb.classList.contains("bad") ? "bad" : null;
+    let was = result();
     new MutationObserver(() => {
-      const isOk = fb.classList.contains("ok") && !fb.classList.contains("hidden");
-      if (isOk && !wasOk) correct();
-      wasOk = isOk;
+      const now = result();
+      if (now && now !== was) (now === "ok" ? correct : wrong)();
+      was = now;
     }).observe(fb, { attributes: true, attributeFilter: ["class"] });
   }
 
@@ -96,7 +111,7 @@
     btn.type = "button";
     const paint = () => {
       btn.textContent = on ? "🔊" : "🔇";
-      btn.title = btn.ariaLabel = on ? "Mute the correct-answer sound" : "Turn on the correct-answer sound";
+      btn.title = btn.ariaLabel = on ? "Mute sounds" : "Turn sounds on";
     };
     // Keep focus (and the phone keyboard) on the answer box.
     btn.addEventListener("pointerdown", e => e.preventDefault());
@@ -115,5 +130,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.Sfx = { correct };
+  window.Sfx = { correct, wrong };
 })();
