@@ -220,7 +220,9 @@
 // NOUN LIST (from nihonggo-tutor/Word Bank/nouns.txt)
 // To add a noun: one line with id, romaji, English, kana and kanji, then add
 // its id to a set below. Optional alt: extra accepted answers. Optional note:
-// tip shown only after answering (keep hints out of `en`).
+// tip shown only after answering (keep hints out of `en`). Optional enAlt:
+// extra English accepted in Romaji → English mode but never shown as the
+// prompt (for when the English word is the answer, e.g. "kanji").
 // Left out on purpose: suffixes (~san, ~jin, ~ji, ~go, ...), pronouns
 // (watashi, anata, boku), question words (nan, itsu, ikura) and oishii.
 // ============================================================================
@@ -372,7 +374,7 @@ const NOUNS = [
   { id: "kurasu",       romaji: "kurasu",       en: "class",                        kana: "クラス",         kanji: "" },
   { id: "shukudai",     romaji: "shukudai",     en: "homework",                     kana: "しゅくだい",     kanji: "宿題" },
   { id: "tesuto",       romaji: "tesuto",       en: "test",                         kana: "テスト",         kanji: "" },
-  { id: "kanji",        romaji: "kanji",        en: "kanji; Chinese character",     kana: "かんじ",         kanji: "漢字" },
+  { id: "kanji",        romaji: "kanji",        en: "Chinese character",            kana: "かんじ",         kanji: "漢字", enAlt: ["kanji"] },
   { id: "kyoukasho",    romaji: "kyoukasho",    en: "textbook",                     kana: "きょうかしょ",   kanji: "教科書" },
   { id: "peeji",        romaji: "peeji",        en: "page",                         kana: "ページ",         kanji: "" },
   { id: "repooto",      romaji: "repooto",      en: "(term) paper; report",         kana: "レポート",       kanji: "" },
@@ -450,7 +452,7 @@ const NOUNS = [
   { id: "mizu",         romaji: "mizu",         en: "water",                        kana: "みず",           kanji: "水" },
   { id: "ocha",         romaji: "ocha",         en: "green tea",                    kana: "おちゃ",         kanji: "お茶" },
   { id: "koohii",       romaji: "koohii",       en: "coffee",                       kana: "コーヒー",       kanji: "" },
-  { id: "osake",        romaji: "osake",        en: "sake; alcoholic drink",        kana: "おさけ",         kanji: "お酒", alt: ["sake"] },
+  { id: "osake",        romaji: "osake",        en: "alcoholic drink",              kana: "おさけ",         kanji: "お酒", alt: ["sake"], enAlt: ["sake"] },
   { id: "aisukuriimu",  romaji: "aisukuriimu",  en: "ice cream",                    kana: "アイスクリーム", kanji: "" },
   { id: "hanbaagaa",    romaji: "hanbaagaa",    en: "hamburger",                    kana: "ハンバーガー",   kanji: "", alt: ["hambaagaa"] },
 
@@ -795,7 +797,7 @@ function checkAnswer() {
   const g = normalize(given);
   // Reversed: any meaning of a noun spelled the same counts
   const ok = rev
-    ? Direction.matchWord(given, NOUNS.filter(n => normalize(n.romaji) === normalize(noun.romaji)).map(n => n.en))
+    ? Direction.matchWord(given, NOUNS.filter(n => normalize(n.romaji) === normalize(noun.romaji)).flatMap(n => [n.en, ...(n.enAlt || [])]))
     : accepted(noun).some(a => normalize(a) === g);
   const exp = rev ? noun.en : noun.romaji;
 
