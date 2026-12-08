@@ -79,6 +79,12 @@
     margin: 8px 0 0 26px;
   }
   .form-list label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; font-size: 14px; }
+  .register-pick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .register-pick label {
+    display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px;
+    border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px;
+  }
+  .register-pick label:has(input:checked) { border-color: var(--accent); background: rgba(180,67,47,.08); }
   .start-row { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
   button.primary:disabled { opacity: .45; cursor: not-allowed; }
 
@@ -171,6 +177,14 @@
 
     <p class="step">2 · Choose one or more sets</p>
     <div class="sets" id="set-list"></div>
+
+    <p class="step" style="margin-top:24px">3 · Casual, polite or both</p>
+    <div class="register-pick" id="register-pick">
+      <label><input type="radio" name="register" value="mixed"> Mixed</label>
+      <label><input type="radio" name="register" value="casual"> Casual only</label>
+      <label><input type="radio" name="register" value="polite"> Polite only</label>
+    </div>
+    <div class="verb-count" style="margin-bottom:0">Te-form, ba-conditional and nagara have no polite form, so they are asked in casual.</div>
     <div class="start-row">
       <button class="primary" id="start-btn">Start drill</button>
       <span class="verb-count" id="start-note" style="margin:0"></span>
@@ -430,6 +444,12 @@ const CONJ  = Object.fromEntries(VERB_LIST.map(v => [v.dict, conjugate(v)]));
 const STORAGE_KEY = "drill.selectedVerbs";
 const SETS_STORAGE_KEY = "drill.selectedSets";    // older saves: whole sets
 const FORMS_STORAGE_KEY = "drill.selectedForms";
+const REGISTER_STORAGE_KEY = "drill.register";   // "mixed" | "casual" | "polite"
+const REGISTERS = ["mixed", "casual", "polite"];
+let register = (() => {
+  try { const r = localStorage.getItem(REGISTER_STORAGE_KEY); if (REGISTERS.includes(r)) return r; } catch (_) {}
+  return "mixed";
+})();
 
 let selectedVerbs = loadSaved(STORAGE_KEY, d => !!VERBS[d], DEFAULT_VERBS);
 // Individual forms the user ticked. If only an older whole-set save exists,
@@ -473,6 +493,7 @@ function newSession() {
   state = {
     sets,
     forms: chosenForms(),
+    register,
     verbs: VERB_LIST.map(v => v.dict).filter(d => selectedVerbs.has(d)),
     queue: [],
     round: 0,
@@ -527,15 +548,18 @@ function spreadShuffle(items, groupOf, prevGroup) {
   return out;
 }
 
-// One round: every chosen verb × chosen form × casual/polite (skip missing
-// polite), mixed across forms and spread across sets.
+// One round: every chosen verb × chosen form × the chosen register(s)
+// (polite only: forms with no polite version are asked in casual),
+// mixed across forms and spread across sets.
 function nextRound() {
   const prompts = [];
   for (const formKey of state.forms) {
     for (const verb of state.verbs) {
       const { casual, polite } = CONJ[verb][formKey];
-      prompts.push({ formKey, verb, register: "casual", answers: casual });
-      if (polite) prompts.push({ formKey, verb, register: "polite", answers: polite });
+      const wantCasual = state.register !== "polite" || !polite;
+      const wantPolite = state.register !== "casual" && polite;
+      if (wantCasual) prompts.push({ formKey, verb, register: "casual", answers: casual });
+      if (wantPolite) prompts.push({ formKey, verb, register: "polite", answers: polite });
     }
   }
   const last = state.current;
@@ -850,6 +874,13 @@ $("end-btn").onclick = endSession;
 $("again-btn").onclick = startDrill;
 $("pick-btn").onclick = () => { show("pick"); renderVerbPicker(); renderSetList(); };
 $("start-btn").onclick = startDrill;
+for (const radio of document.querySelectorAll('input[name="register"]')) {
+  radio.checked = radio.value === register;
+  radio.onchange = () => {
+    register = radio.value;
+    try { localStorage.setItem(REGISTER_STORAGE_KEY, register); } catch (_) {}
+  };
+}
 
 renderVerbPicker();
 renderSetList();
