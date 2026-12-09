@@ -74,6 +74,9 @@
   .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
   .drill-opts { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; margin-bottom: 6px; }
   .drill-opts .switch { font-size: 13px; color: var(--muted); margin: 0; }
+  .setup-opts { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 16px; }
+  .setup-opts .switch { margin: 0 0 4px; }
+  .setup-opts .opt-note { color: var(--muted); font-size: 13px; }
   .meaning { text-align: center; font-size: 26px; font-weight: 600; margin: 4px 0 12px; }
   .tiles { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 8px 6px; margin: 0 0 14px; }
   .group { display: flex; flex-direction: column; align-items: center; }
@@ -159,6 +162,10 @@
       <button id="expand-btn">Show all words</button>
     </div>
     <div class="sets" id="set-list"></div>
+    <div class="setup-opts">
+      <label class="switch"><input type="checkbox" id="show-reading-setup"> Show reading</label>
+      <label class="switch" title="Show the whole character to draw over. Traced words don't count toward the score."><input type="checkbox" id="trace-setup"> Trace <span class="opt-note">(traced words don't count toward the score)</span></label>
+    </div>
     <div class="start-row">
       <button class="primary" id="start-btn">Start drill</button>
       <span class="count" id="start-note"></span>
@@ -668,19 +675,25 @@ document.addEventListener("keydown", e => {
   }
 });
 
-// Reading switch: off by default (meaning only), remembered once changed.
-function applyReading() { $("tiles").classList.toggle("show-ruby", $("show-reading").checked); }
-$("show-reading").checked = !!load(KEYS.reading, false);
-$("show-reading").onchange = () => { save(KEYS.reading, $("show-reading").checked); applyReading(); };
-applyReading();
+// The reading and trace switches are on the setup screen and in the drill;
+// the two copies stay in step. Both off by default, remembered once changed.
+function twinSwitch(id, key, onSet) {
+  const boxes = [$(id), $(id + "-setup")];
+  const set = on => { for (const b of boxes) b.checked = on; save(key, on); onSet(on); };
+  for (const b of boxes) b.onchange = () => set(b.checked);
+  for (const b of boxes) b.checked = !!load(key, false);
+  onSet(boxes[0].checked, true);
+}
 
-// Trace switch: off by default, remembered. Turning it on mid-word marks that word as traced.
-$("trace").checked = !!load(KEYS.trace, false);
-$("trace").onchange = () => {
-  save(KEYS.trace, $("trace").checked);
-  if (cur && !cur.done && $("trace").checked) cur.traced = true;
+// Reading: the reading over each box, not just the meaning.
+twinSwitch("show-reading", KEYS.reading, on => $("tiles").classList.toggle("show-ruby", on));
+
+// Trace: turning it on mid-word marks that word as traced.
+twinSwitch("trace", KEYS.trace, (on, first) => {
+  if (first) return;
+  if (on && cur && !cur.done) cur.traced = true;
   drawOutline();
-};
+});
 
 renderPicker();
 </script>
