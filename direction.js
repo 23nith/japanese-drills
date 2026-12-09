@@ -20,11 +20,29 @@
 //   Direction.onChange(fn)           run fn when the switch changes
 // The switch goes after the setup screen's first <p class="sub">. Give that
 // paragraph a data-reverse="…" text to show instead when reversed.
+//
+// Sentence drills with Japanese script (jp, and fu for the furigana) also get
+// a "Romaji / Kanji + kana" switch for Romaji → English, and a furigana one:
+//   Direction.offerKanji()           call once, before the page has loaded
+//   Direction.kanji                  true when the prompt is kanji + kana
+//   Direction.writeJapanese(el, jp, fu, mark)
+//                                    put jp in el, with furigana if switched on;
+//                                    mark: kana to highlight (first match)
+// fu lists each kanji word and its reading in order: "毎日=まいにち 行=い"
+// (furigana.py works them out). They are found in jp one after another, so
+// the same fu fits the plain-form sentence a drill works out from jp.
 
 (function () {
   const KEY = "drill-direction:" + location.pathname.replace(/[^/]*$/, "");
   let reverse = false;
   try { reverse = localStorage.getItem(KEY) === "ro-en"; } catch (_) {}
+  const SCRIPT_KEY = KEY.replace("drill-direction:", "drill-script:");
+  const FURI_KEY = KEY.replace("drill-direction:", "drill-furigana:");
+  let kanjiOffered = false, kanji = false, furigana = false;
+  try {
+    kanji = localStorage.getItem(SCRIPT_KEY) === "kanji";
+    furigana = localStorage.getItem(FURI_KEY) === "on";
+  } catch (_) {}
   const listeners = [];
 
   const CSS = `
@@ -44,7 +62,89 @@
     }
     .grade-row button:hover { border-color: var(--ink); }
     .feedback .yours { display: block; font-size: 14px; margin-top: 4px; }
+    .script-row { margin-top: -12px; }
+    html:not(.dir-reverse) .script-row { display: none; }
+    .script-row .furi-seg.hidden { display: none; }
+    .jp-text { line-height: 1.9; }
+    .jp-text ruby rt { font-size: 0.5em; font-weight: 400; opacity: 0.75; }
   `;
+
+  // --- Japanese script and furigana -----------------------------------------
+  // 来 is read き, く or こ depending on the ending after it.
+  function comeReading(next) {
+    return "なよいらさ".includes(next || "") ? "こ" : "るれ".includes(next || "") ? "く" : "き";
+  }
+
+  function writeJapanese(el, jp, fu, mark) {
+    el.textContent = "";
+    el.classList.add("jp-text");
+    let marked = !mark;
+    const text = t => {
+      const i = marked ? -1 : t.indexOf(mark);
+      if (i < 0) { if (t) el.append(t); return; }
+      marked = true;
+      const m = document.createElement("mark");
+      m.className = "adv";
+      m.textContent = mark;
+      el.append(t.slice(0, i), m, t.slice(i + mark.length));
+    };
+    const pairs = furigana && fu ? fu.split(/\s+/).filter(Boolean).map(p => p.split("=")) : [];
+    let pos = 0;
+    for (const [word, reading] of pairs) {
+      const i = jp.indexOf(word, pos);
+      if (i < 0 || !reading) continue;
+      text(jp.slice(pos, i));
+      const ruby = document.createElement("ruby");
+      const rt = document.createElement("rt");
+      rt.textContent = word === "来" && /^[きくこ]$/.test(reading) ? comeReading(jp[i + 1]) : reading;
+      ruby.append(word, rt);
+      el.append(ruby);
+      pos = i + word.length;
+    }
+    text(jp.slice(pos));
+  }
+
+  function segment(name, options, current, onPick) {
+    const seg = document.createElement("div");
+    seg.className = "dir-seg";
+    for (const [value, label] of options) {
+      const l = document.createElement("label");
+      const r = document.createElement("input");
+      r.type = "radio";
+      r.name = name;
+      r.value = value;
+      r.checked = value === current;
+      r.onchange = () => onPick(value);
+      l.append(r, " " + label);
+      seg.appendChild(l);
+    }
+    return seg;
+  }
+
+  function mountScript(after) {
+    const row = document.createElement("div");
+    row.className = "dir-row script-row";
+    const title = document.createElement("span");
+    title.className = "dir-title";
+    title.textContent = "Show Japanese as";
+    const furi = segment("drill-furigana", [["off", "No furigana"], ["on", "Furigana"]],
+      furigana ? "on" : "off", v => {
+        furigana = v === "on";
+        try { localStorage.setItem(FURI_KEY, v); } catch (_) {}
+        listeners.forEach(fn => fn(reverse));
+      });
+    furi.classList.add("furi-seg");
+    furi.classList.toggle("hidden", !kanji);
+    const script = segment("drill-script", [["romaji", "Romaji"], ["kanji", "Kanji + kana"]],
+      kanji ? "kanji" : "romaji", v => {
+        kanji = v === "kanji";
+        try { localStorage.setItem(SCRIPT_KEY, v); } catch (_) {}
+        furi.classList.toggle("hidden", !kanji);
+        listeners.forEach(fn => fn(reverse));
+      });
+    row.append(title, script, furi);
+    after.after(row);
+  }
 
   // --- English matching ----------------------------------------------------
   function normEn(s) {
@@ -201,12 +301,16 @@
     }
     row.append(title, seg);
     sub.after(row);
+    if (kanjiOffered) mountScript(row);
     apply();
   }
 
   window.Direction = {
     get reverse() { return reverse; },
     hintSuffix: () => !window.Voice ? "" : reverse ? Voice.hintSuffixEnglish : Voice.hintSuffix,
+    get kanji() { return reverse && kanjiOffered && kanji; },
+    offerKanji() { kanjiOffered = true; },
+    writeJapanese,
     matchWord, matchSentence, normEn, selfGrade,
     onChange(fn) { listeners.push(fn); },
   };

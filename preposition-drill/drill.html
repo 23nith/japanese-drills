@@ -105,6 +105,7 @@
   .feedback.bad { background: var(--bad-bg); color: var(--bad); }
   .feedback .answer { font-weight: 600; }
   .feedback .note { display: block; margin-top: 6px; color: var(--ink); font-size: 14px; }
+  .feedback .jp { display: block; margin-top: 4px; font-size: 17px; color: var(--ink); }
   .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
   .actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
   button.primary, button.secondary { font: inherit; padding: 10px 18px; border-radius: 10px; cursor: pointer; }
@@ -144,7 +145,7 @@
   <!-- Screen 1: setup -->
   <section id="screen-pick">
     <h1>Japanese Particle &amp; Preposition Drill</h1>
-    <p class="sub" data-reverse="You get a Japanese sentence in romaji; type it in English. Close wording counts too: if yours doesn't match the model sentence word for word, you compare the two and decide.">Read the English sentence and type it in romaji, polite (-masu) form. Spaces between words are optional.</p>
+    <p class="sub" data-reverse="You get a Japanese sentence (in romaji, or in kanji and kana); type it in English. Close wording counts too: if yours doesn't match the model sentence word for word, you compare the two and decide.">Read the English sentence and type it in romaji, polite (-masu) form. Spaces between words are optional.</p>
 
     <p class="step">1 · Choose prepositions</p>
     <div id="groups-tags"></div>
@@ -207,6 +208,8 @@
 <script src="../direction.js"></script>
 <script src="../sfx.js"></script>
 <script>
+Direction.offerKanji();
+
 // ===========================================================================
 // ANSWER MATCHING
 // ===========================================================================
@@ -483,7 +486,9 @@ function render() {
   $("score").textContent = `${state.correct} / ${state.total}`;
   const rev = Direction.reverse;
   $("task-label").textContent = rev ? "Translate into English" : "Translate into romaji";
-  if (rev) $("english").textContent = s.accepted[0];
+  $("english").classList.remove("jp-text");
+  if (rev && Direction.kanji) Direction.writeJapanese($("english"), s.jp, s.fu);
+  else if (rev) $("english").textContent = s.accepted[0];
   else renderEnglish(s);
   $("tags").innerHTML = "";
   state.hintShown = false;
@@ -565,6 +570,13 @@ function finish(given) {
   ans.className = "answer";
   ans.textContent = model;
   fb.append(head, ans);
+  for (const [text, cls] of [[rev && Direction.kanji && s.accepted[0], "note"], [s.jp, "jp"]]) {
+    if (!text) continue;
+    const el = document.createElement("span");
+    el.className = cls;
+    el.textContent = text;
+    fb.appendChild(el);
+  }
 
   const others = rev ? [] : [...new Set(s.accepted.slice(1))];
   if (others.length) {

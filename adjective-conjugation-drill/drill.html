@@ -153,7 +153,7 @@
   <!-- Screen 1: setup -->
   <section id="screen-pick">
     <h1>Japanese i- &amp; na-Adjective Drill</h1>
-    <p class="sub" data-reverse="You get a Japanese sentence in romaji; type it in English. Close wording counts too: if yours doesn't match the model sentence word for word, you compare the two and decide.">Read the English sentence and type it in romaji. Watch how the adjective changes: i-adjectives and na-adjectives conjugate differently. Spaces and commas are optional.</p>
+    <p class="sub" data-reverse="You get a Japanese sentence (in romaji, or in kanji and kana); type it in English. Close wording counts too: if yours doesn't match the model sentence word for word, you compare the two and decide.">Read the English sentence and type it in romaji. Watch how the adjective changes: i-adjectives and na-adjectives conjugate differently. Spaces and commas are optional.</p>
 
     <p class="step">1 · Choose forms</p>
     <div id="groups-forms"></div>
@@ -220,6 +220,8 @@
 <script src="../direction.js"></script>
 <script src="../sfx.js"></script>
 <script>
+Direction.offerKanji();
+
 // ===========================================================================
 // ANSWER MATCHING
 // ===========================================================================
@@ -555,7 +557,9 @@ function render() {
   $("mode-label").textContent = state.mode === "polite" ? "polite (desu / masu)" : "plain (da / dictionary form)";
   const rev = Direction.reverse;
   $("task-label").textContent = rev ? "Translate into English" : "Translate into romaji";
-  if (rev) $("english").textContent = s.accepted[state.mode][0];
+  $("english").classList.remove("jp-text");
+  if (rev && Direction.kanji) Direction.writeJapanese($("english"), s.jpFor[state.mode], s.fu);
+  else if (rev) $("english").textContent = s.accepted[state.mode][0];
   else renderEnglish(s);
   $("tags").innerHTML = "";
   state.hintShown = false;
@@ -648,6 +652,7 @@ function finish(given) {
   ans.className = "answer";
   ans.textContent = model;
   fb.append(head, ans);
+  if (rev && Direction.kanji) addNote(fb, s.accepted[state.mode][0]);
   addNote(fb, s.jpFor[state.mode], "jp");
 
   const others = rev ? [] : uniq(accepted.slice(1));

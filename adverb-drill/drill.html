@@ -151,7 +151,7 @@
   <!-- Screen 1: setup -->
   <section id="screen-pick">
     <h1>Japanese Adverb Drill</h1>
-    <p class="sub" data-reverse="You get a Japanese sentence in romaji; type it in English. In <em>Fill in the adverb</em>, type just what the marked adverb means. If your wording doesn't match the model, you compare the two and decide.">Read the English sentence and say it in Japanese, paying attention to the adverb: which one fits, where it goes, and whether it needs a negative verb. Type in romaji (kana also works for single adverbs). Spaces and commas are optional.</p>
+    <p class="sub" data-reverse="You get a Japanese sentence (in romaji, or in kanji and kana); type it in English. In <em>Fill in the adverb</em>, type just what the marked adverb means. If your wording doesn't match the model, you compare the two and decide.">Read the English sentence and say it in Japanese, paying attention to the adverb: which one fits, where it goes, and whether it needs a negative verb. Type in romaji (kana also works for single adverbs). Spaces and commas are optional.</p>
 
     <p class="step">1 · Drill type</p>
     <div class="seg" id="type-seg">
@@ -223,6 +223,8 @@
 <script src="../direction.js"></script>
 <script src="../sfx.js"></script>
 <script>
+Direction.offerKanji();
+
 // ===========================================================================
 // ANSWER MATCHING
 // ===========================================================================
@@ -665,7 +667,10 @@ function render() {
     ? (fill ? "What does the marked adverb mean?" : "Translate into English")
     : (fill ? "Fill in the adverb" : "Translate into romaji");
   $("mode-label").textContent = state.mode === "polite" ? "polite (desu / masu)" : "plain (da / dictionary form)";
-  if (rev && fill) fillWith($("english"), s.accepted[state.mode][0], s.adv, true, false);  // adverb marked
+  $("english").classList.remove("jp-text");
+  if (rev && Direction.kanji)
+    Direction.writeJapanese($("english"), s.jpFor[state.mode], s.fu, fill ? ADV[s.adv].kana : null);
+  else if (rev && fill) fillWith($("english"), s.accepted[state.mode][0], s.adv, true, false);  // adverb marked
   else if (rev) $("english").textContent = s.accepted[state.mode][0];
   else renderEnglish(s);
 
