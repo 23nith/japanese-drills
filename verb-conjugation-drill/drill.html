@@ -169,7 +169,7 @@
   <!-- Screen 1: setup (pick verbs, then a set) -->
   <section id="screen-pick">
     <h1>Japanese Verb Form Drill</h1>
-    <p class="sub" data-reverse="Choose your verbs, then pick a set. You get a conjugated verb in romaji; type what it means in English (e.g. <em>nomanakatta</em> → <em>didn't drink</em>), then compare with the verb and form and mark yourself.">Choose your verbs, then pick a set. Type each answer in romaji.</p>
+    <p class="sub" data-reverse="Choose your verbs, then pick a set. You get a conjugated verb in romaji; type what it means in English (e.g. <em>nomanakatta</em> → <em>didn't drink</em>). Common wordings are marked right automatically; for anything else you compare with the verb and form and mark yourself.">Choose your verbs, then pick a set. Type each answer in romaji.</p>
 
     <p class="step">1 · Choose verbs</p>
     <div id="verb-groups"></div>
@@ -435,6 +435,105 @@ function normalize(s) {
     .replace(/[\s.!?'’。！？-]/g, "");
 }
 // ===== ENGINE END ===========================================================
+
+// ---------------------------------------------------------------------------
+// ROMAJI → ENGLISH CHECKING
+// Each form lists the usual English wordings, built from the verb's meaning
+// ("to write" → "can write", "be able to write" …). Pronouns are ignored, so
+// "I can write" and "can write" both match. If the shown romaji is also
+// another form or verb in the list (ichidan potential = passive, kaite =
+// te-form or request), the wordings of every match are accepted. Anything
+// else falls back to self-grading.
+// ---------------------------------------------------------------------------
+const EN_IRREGULAR = {   // past, past participle, -ing (when not regular)
+  eat: ["ate", "eaten"], see: ["saw", "seen"], sleep: ["slept", "slept"],
+  wake: ["woke", "woken"], teach: ["taught", "taught"], go: ["went", "gone"],
+  leave: ["left", "left"], forget: ["forgot", "forgotten", "forgetting"],
+  drink: ["drank", "drunk"], write: ["wrote", "written"], speak: ["spoke", "spoken"],
+  buy: ["bought", "bought"], read: ["read", "read"], swim: ["swam", "swum", "swimming"],
+  take: ["took", "taken"], do: ["did", "done"], come: ["came", "come"],
+  make: ["made", "made"], get: ["got", "gotten"], run: ["ran", "run", "running"],
+  sit: ["sat", "sat", "sitting"], stop: ["stopped", "stopped", "stopping"],
+};
+
+// "to see / watch" → [{ b: "see", P: "saw", PP: "seen", G: "seeing" }, …watch]
+// Only the first word is inflected: "wake up" → "woke up".
+function enParts(meaning) {
+  return meaning.split("/").map(s => s.trim().replace(/^to /, "")).filter(Boolean)
+    .map(phrase => {
+      const [w, ...rest] = phrase.split(" ");
+      const tail = rest.length ? " " + rest.join(" ") : "";
+      const irr = EN_IRREGULAR[w] || [];
+      const past = irr[0] || (/e$/.test(w) ? w + "d"
+        : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ied" : w + "ed");
+      const ing = irr[2] || (/ie$/.test(w) ? w.slice(0, -2) + "ying"
+        : /[^e]e$/.test(w) ? w.slice(0, -1) + "ing" : w + "ing");
+      return { b: phrase, P: past + tail, PP: (irr[1] || past) + tail, G: ing + tail };
+    });
+}
+
+const BE = ["be", "am", "is", "are"];
+const EN_FORMS = {
+  te:          ({ b, G }) => [`${b} and`, `${G} and`, `${b} and then`, `and ${b}`],
+  request:     ({ b }) => [`please ${b}`, `${b} please`, `could ${b}`, `could please ${b}`,
+                           `would ${b}`, `can ${b}`, `will ${b}`],
+  negative:    ({ b }) => [`do not ${b}`, `does not ${b}`, `not ${b}`, `will not ${b}`],
+  negRequest:  ({ b }) => [`please do not ${b}`, `do not ${b}`, `do not ${b} please`, `please not ${b}`],
+  teiru:       ({ G }) => [G, ...BE.map(x => `${x} ${G}`)],
+  tara:        ({ b, P }) => ["if", "when", "once", "after"].flatMap(x => [`${x} ${b}`, `${x} ${P}`]),
+  volitional:  ({ b }) => [`let us ${b}`, `lets ${b}`, `shall ${b}`, `will ${b}`],
+  ba:          ({ b, P }) => [`if ${b}`, `if ${P}`, `only if ${b}`, `as long as ${b}`, `provided ${b}`],
+  tai:         ({ b, G }) => [`want to ${b}`, `wants to ${b}`, `would like to ${b}`, `wanna ${b}`,
+                              `feel like ${G}`],
+  potential:   ({ b }) => [`can ${b}`, `able to ${b}`, ...BE.map(x => `${x} able to ${b}`)],
+  temoii:      ({ b }) => [`may ${b}`, `can ${b}`, `allowed to ${b}`, ...BE.map(x => `${x} allowed to ${b}`),
+                           ...["ok", "okay", "alright", "all right", "fine"].flatMap(x =>
+                             [`it is ${x} to ${b}`, `it is ${x} if ${b}`, `${x} to ${b}`])],
+  obligation:  ({ b }) => ["must", "have to", "has to", "need to", "needs to", "got to",
+                           "have got to", "gotta"].map(x => `${x} ${b}`),
+  temiru:      ({ b, G }) => [`try to ${b}`, `try ${G}`, `tries to ${b}`, `tries ${G}`,
+                              `will try to ${b}`, `will try ${G}`],
+  teshimau:    ({ b, G }) => [`end up ${G}`, `will end up ${G}`, `completely ${b}`, `${b} completely`,
+                              `finish ${G}`, `accidentally ${b}`, `${b} by accident`, `${b} all`],
+  nagara:      ({ G }) => [`while ${G}`, `${G} while`, `as ${G}`],
+  tari:        ({ G }) => [`things like ${G}`, `do things like ${G}`, `do things such as ${G}`,
+                           `${G} and so on`, `${G} and stuff`, `${G} and such`, `${G} and things`,
+                           `${G} and other things`, `${G} etc`, `do ${G} and so on`],
+  passive:     ({ PP }) => [PP, `${PP} by`, ...[...BE, "get", "gets"].map(x => `${x} ${PP}`)],
+  causative:   ({ b }) => [...["make", "makes", "let", "lets", "have", "has"].map(x => `${x} ${b}`),
+                           ...["allow", "allows", "force", "forces"].map(x => `${x} to ${b}`)],
+  causPassive: ({ b }) => ["made", "forced"].flatMap(v =>
+                           [`${v} to ${b}`, ...[...BE, "get", "gets"].map(x => `${x} ${v} to ${b}`)]),
+  command:     ({ b }) => [b, `${b} now`],
+  past:        ({ b, P, PP }) => [P, `did ${b}`, `have ${PP}`, `has ${PP}`],
+  pastNeg:     ({ b, PP }) => [`did not ${b}`, `have not ${PP}`, `has not ${PP}`],
+};
+
+// Same idea as normalize, for English: contractions, punctuation and
+// articles via Direction.normEn, then pronouns and a trailing object dropped.
+function canonEn(s) {
+  return Direction.normEn(s)
+    .replace(/\b(i|you|we|he|she|they|me|him|her|them|us|someone|somebody)\b/g, " ")
+    .replace(/\s+/g, " ").trim()
+    .replace(/^to /, "")
+    .replace(/ (it|something|this|that)$/, "");
+}
+
+function englishMatches(romaji, given) {
+  const target = normalize(romaji);
+  const want = canonEn(given);
+  if (!want) return false;
+  for (const v of VERB_LIST) {
+    for (const [formKey, make] of Object.entries(EN_FORMS)) {
+      const c = CONJ[v.dict][formKey];
+      const hit = [...c.casual, ...(c.polite || [])].some(a => normalize(a) === target);
+      if (!hit) continue;
+      for (const parts of enParts(v.meaning))
+        if (make(parts).some(e => canonEn(e) === want)) return true;
+    }
+  }
+  return false;
+}
 
 // ---------------------------------------------------------------------------
 // STATE
@@ -758,10 +857,13 @@ function checkAnswer() {
   if (!given) return;
 
   const p = state.current;
-  // Reversed: there's no one right English wording for a verb form, so you
-  // always compare with the verb's meaning and the form, and mark yourself.
+  // Reversed: common English wordings are accepted automatically (see
+  // englishMatches); for anything else you compare with the verb's meaning
+  // and the form, and mark yourself.
   const rev = Direction.reverse;
-  const ok = !rev && p.answers.some(a => normalize(a) === normalize(given));
+  const ok = rev
+    ? englishMatches(p.answers[0], given)
+    : p.answers.some(a => normalize(a) === normalize(given));
   const expected = rev
     ? `${p.verb} (${VERBS[p.verb].meaning}) · ${FORM_LABELS[p.formKey]} · ${p.register}`
     : p.answers[0];
@@ -788,7 +890,7 @@ function checkAnswer() {
     ? "Round complete! Press Enter to start the next round."
     : "Press Enter to continue.";
   state.awaitingNext = true;
-  if (rev) Direction.selfGrade(state, head);
+  if (rev && !ok) Direction.selfGrade(state, head);
 }
 
 function advance() {
