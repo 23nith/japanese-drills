@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Japanese Kanji Writing Drill</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --ink: #1f2328; --muted: #6b7280;
+    --line: #e5e1d8; --accent: #b4432f;
+    --ok: #1f7a4d; --ok-bg: #e7f5ee; --bad: #b42318; --bad-bg: #fdeceb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: var(--bg); color: var(--ink); padding: 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 32px; width: 100%; max-width: 620px; box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.sub { color: var(--muted); margin: 0 0 20px; line-height: 1.45; }
+  .hidden { display: none !important; }
+  .home-link { display: inline-block; margin-bottom: 12px; color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+  .home-link:hover { color: var(--accent); }
+
+  /* Setup */
+  .step { font-size: 13px; font-weight: 600; color: var(--accent); margin: 0 0 10px; }
+  .tabs { display: flex; gap: 6px; margin: 0 0 12px; flex-wrap: wrap; }
+  .tabs button {
+    font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  }
+  .tabs button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .tabs button small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+  .switch { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; margin: 0 0 14px; }
+  .switch input, input[type=checkbox] { accent-color: var(--accent); }
+  .link-btns { margin: -4px 0 10px; }
+  .link-btns button {
+    background: none; border: none; color: var(--accent); cursor: pointer;
+    font: inherit; font-size: 13px; padding: 0 10px 0 0;
+  }
+  .group-title { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 14px 0 -2px; }
+  .group-title:first-child { margin-top: 0; }
+  .sets { display: grid; gap: 10px; }
+  .set-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; transition: border-color .15s, background .15s; }
+  .set-card.selected { border-color: var(--accent); background: #fdf8f6; }
+  .set-card.empty { opacity: .55; }
+  .set-head { display: flex; align-items: center; gap: 10px; }
+  .set-head label { display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; min-width: 0; }
+  .set-head small { color: var(--muted); font-size: 13px; }
+  .set-head .tally { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .set-head button.toggle { background: none; border: none; color: var(--accent); cursor: pointer; font: inherit; font-size: 13px; padding: 0; white-space: nowrap; }
+  .item-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 4px 16px; margin: 8px 0 2px 26px; }
+  .item-list label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; font-size: 14px; }
+  .item-list label.off { opacity: .45; cursor: default; }
+  .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+  .count { font-size: 13px; color: var(--muted); margin: 0; }
+  .count.warn { color: var(--bad); }
+  .start-row { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; position: sticky; bottom: 0; background: var(--card); padding: 12px 0 4px; }
+  button.primary, button.secondary { font: inherit; padding: 10px 18px; border-radius: 10px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+  button.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  button.secondary:hover { border-color: var(--ink); }
+  kbd { font-size: 11px; opacity: .7; margin-left: 4px; font-family: inherit; }
+
+  /* Drill */
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .drill-opts { display: flex; justify-content: center; margin-bottom: 6px; }
+  .drill-opts .switch { font-size: 13px; color: var(--muted); margin: 0; }
+  .meaning { text-align: center; font-size: 26px; font-weight: 600; margin: 4px 0 12px; }
+  .tiles { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 8px 6px; margin: 0 0 14px; }
+  .group { display: flex; flex-direction: column; align-items: center; }
+  .group-tiles { display: flex; gap: 4px; }
+  .ruby { display: none; font-size: 13px; line-height: 1; height: 13px; margin-bottom: 4px; color: var(--muted); white-space: nowrap; }
+  .tiles.show-ruby .ruby { display: block; }
+  .tile {
+    width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--card);
+    padding: 0; display: flex; align-items: center; justify-content: center; color: var(--ink); font: inherit; font-size: 22px;
+  }
+  .tile svg { width: 100%; height: 100%; }
+  .tile svg path { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+  .tile.current { border: 2px solid var(--accent); }
+  .tile.done { cursor: pointer; }
+  .tile.done:hover { border-color: var(--accent); }
+  .tile.printed { border-style: dashed; cursor: default; }
+  .tile:not(.done) { cursor: default; }
+
+  .pad-wrap { width: 100%; max-width: 340px; margin: 0 auto; }
+  .pad { width: 100%; height: auto; display: block; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+  .pad-frame { fill: var(--card); stroke: var(--line); stroke-width: 0.6; }
+  .pad-grid { stroke: var(--line); stroke-width: 0.5; stroke-dasharray: 2 2; }
+  .pad polyline, .pad path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .stroke-live, .stroke-ink, .stroke-snap { stroke: var(--ink); stroke-width: 3.2; }
+  .stroke-miss { stroke: var(--bad); stroke-width: 3.2; animation: fade .7s forwards; }
+  .stroke-hint { stroke: var(--accent); stroke-width: 3.2; opacity: .3; animation: pulse 1.2s infinite; }
+  .stroke-ref { stroke: var(--accent); stroke-width: 3.2; opacity: .85; }
+  .stroke-num { font-size: 6px; fill: var(--accent); font-weight: 700; opacity: 0; animation: show .1s forwards; pointer-events: none; }
+  @keyframes fade { to { opacity: 0; } }
+  @keyframes pulse { 50% { opacity: .1; } }
+  @keyframes show { to { opacity: 1; } }
+  .small-note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .status { min-height: 22px; text-align: center; font-size: 14px; color: var(--muted); margin: 10px 0 0; }
+  .status.miss { color: var(--bad); }
+  .feedback { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 15px; line-height: 1.5; text-align: center; }
+  .feedback.ok { background: var(--ok-bg); color: var(--ok); }
+  .feedback.bad { background: var(--bad-bg); color: var(--bad); }
+  .feedback .word { display: block; font-size: 26px; color: var(--ink); margin-top: 2px; }
+  .actions { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+
+  /* Summary */
+  .big-score { font-size: 40px; font-weight: 700; margin: 8px 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 16px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+  td.jp { font-size: 18px; }
+  td.wrong { color: var(--bad); }
+  td.right { color: var(--ok); }
+  .credit { margin-top: 20px; font-size: 11px; color: var(--muted); text-align: center; }
+  .credit a { color: inherit; }
+
+  @media (max-width: 520px) {
+    body { padding: 10px; align-items: flex-start; }
+    .card { padding: 20px 16px; }
+    .item-list { margin-left: 0; }
+    .link-btns button { padding: 8px 14px 8px 0; }
+    .tile { width: 34px; height: 34px; font-size: 19px; }
+    .actions button { flex: 1; }
+  }
+  html[data-theme=dark] .set-card.selected { background: rgba(232,131,111,.10); }
+</style>
+<script src="../theme.js"></script>
+</head>
+<body>
+<div class="card">
+
+  <a class="home-link" href="../index.html">&larr; All drills</a>
+
+  <!-- Screen 1: setup -->
+  <section id="screen-pick">
+    <h1>Japanese Kanji Writing Drill</h1>
+    <p class="sub">You get the English word; write it in Japanese, kanji and kana, one character at a time with the right stroke order. A stroke that matches snaps into place; one that doesn't flashes red and counts as a slip.</p>
+
+    <p class="step">Choose sets: you can mix nouns, verbs and adjectives</p>
+    <div class="tabs" id="tabs"></div>
+    <label class="switch"><input type="checkbox" id="include-kana"> Include words with no kanji (アメリカ, いい …)</label>
+    <div class="link-btns">
+      <button id="all-btn">Select all</button>
+      <button id="none-btn">Clear</button>
+      <button id="expand-btn">Show all words</button>
+    </div>
+    <div class="sets" id="set-list"></div>
+    <div class="start-row">
+      <button class="primary" id="start-btn">Start drill</button>
+      <span class="count" id="start-note"></span>
+    </div>
+  </section>
+
+  <!-- Screen 2: drill -->
+  <section id="screen-drill" class="hidden">
+    <div class="topbar"><span id="progress"></span><span>Score: <strong id="score"></strong></span></div>
+    <div class="drill-opts"><label class="switch"><input type="checkbox" id="show-reading"> Show reading</label></div>
+    <div class="meaning" id="meaning"></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="pad-wrap" id="pad"></div>
+    <div class="small-note hidden" id="small-note">Small kana: drawn full size here, shown small in the word.</div>
+    <div class="status" id="status"></div>
+    <div id="feedback" class="feedback hidden"></div>
+    <div class="actions">
+      <button class="secondary" id="hint-btn">Hint</button>
+      <button class="primary hidden" id="next-btn">Next<kbd>Enter</kbd></button>
+      <button class="secondary" id="end-btn">End session</button>
+    </div>
+  </section>
+
+  <!-- Screen 3: summary -->
+  <section id="screen-summary" class="hidden">
+    <h1>Session done</h1>
+    <div class="big-score" id="final"></div>
+    <p class="sub" id="final-note"></p>
+    <div class="actions" style="justify-content:flex-start">
+      <button class="primary" id="again-btn">Practice again</button>
+      <button class="secondary" id="missed-btn">Practice the misses</button>
+      <button class="secondary" id="sets-btn">Change sets</button>
+    </div>
+    <table>
+      <thead><tr><th>Word</th><th>Meaning</th><th>Slips</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table>
+  </section>
+
+  <p class="credit">Stroke data: <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> by Ulrich Apel, CC BY-SA 3.0</p>
+</div>
+
+<script src="words.js"></script>
+<script src="strokes.js"></script>
+<script src="pad.js"></script>
+<script src="../sfx.js"></script>
+<script>
+// ---------------------------------------------------------------------------
+// SETTINGS
+// ---------------------------------------------------------------------------
+const N = 24;                                   // points compared per stroke
+const LIMITS = { kanji: { avg: 15, end: 24 },   // grid is 109 wide
+                 kana:  { avg: 18, end: 26 } }; // kana are curvier: a bit looser
+const PASS_SLIPS = 2;                           // a word with this many slips or fewer counts as right
+// さ and き are often handwritten with two strokes joined into one: the stroke
+// (counting from 0) that may join the next one.
+const JOINABLE = { "さ": [1], "き": [2] };
+// Small kana are drawn full size on the pad, so only their shape is checked.
+const SMALL_KANA = new Set("ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ");
+
+const KEYS = {
+  selected: "kanjiDrill.selectedItems",
+  tab: "kanjiDrill.tab",
+  kana: "kanjiDrill.includeKana",
+  reading: "kanjiDrill.showReading",
+};
+
+// ---------------------------------------------------------------------------
+// DATA
+// ---------------------------------------------------------------------------
+const isKana = ch => /[぀-ヿ]/.test(ch);
+const CAT = Object.fromEntries(CATEGORIES.map(c => [c.key, c]));
+// Which set each word belongs to, e.g. SET_OF["noun:daigaku"] === "noun:1"
+const SET_OF = Object.fromEntries(CATEGORIES.flatMap(c =>
+  c.sets.flatMap(s => s.ids.map(id => [id, `${c.key}:${s.num}`]))));
+
+function load(key, fallback) {
+  try { const v = JSON.parse(localStorage.getItem(key)); return v === null ? fallback : v; } catch (_) { return fallback; }
+}
+function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (_) {} }
+
+let selected = new Set((load(KEYS.selected, null) || CATEGORIES[0].sets[0].ids).filter(id => WORDS[id]));
+let tab = CAT[load(KEYS.tab, "")] ? load(KEYS.tab, "") : CATEGORIES[0].key;
+let includeKana = !!load(KEYS.kana, false);
+let expanded = new Set();
+
+const eligible = id => includeKana || !WORDS[id].kanaOnly;
+
+function chosenItems() {
+  return CATEGORIES.flatMap(c => c.sets.flatMap(s => s.ids)).filter(id => selected.has(id) && eligible(id));
+}
+
+// ---------------------------------------------------------------------------
+// SETUP SCREEN
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+
+function show(screen) {
+  for (const s of ["pick", "drill", "summary"]) $("screen-" + s).classList.toggle("hidden", s !== screen);
+}
+
+function renderTabs() {
+  $("tabs").replaceChildren(...CATEGORIES.map(c => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = c.key === tab ? "on" : "";
+    const n = c.sets.flatMap(s => s.ids).filter(id => selected.has(id) && eligible(id)).length;
+    b.append(c.label);
+    if (n) { const s = document.createElement("small"); s.textContent = n; b.append(s); }
+    b.onclick = () => { tab = c.key; save(KEYS.tab, tab); renderPicker(); };
+    return b;
+  }));
+}
+
+function renderSetList() {
+  const wrap = $("set-list");
+  wrap.replaceChildren();
+  let lastGroup = null;
+  for (const set of CAT[tab].sets) {
+    const key = `${tab}:${set.num}`;
+    const ids = set.ids.filter(eligible);
+    const ticked = ids.filter(id => selected.has(id)).length;
+
+    if (set.group && set.group !== lastGroup) {
+      const g = document.createElement("div");
+      g.className = "group-title";
+      g.textContent = set.group;
+      wrap.appendChild(g);
+      lastGroup = set.group;
+    }
+
+    const card = document.createElement("div");
+    card.className = "set-card" + (ticked ? " selected" : "") + (ids.length ? "" : " empty");
+    const head = document.createElement("div");
+    head.className = "set-head";
+    const lbl = document.createElement("label");
+    const setCb = document.createElement("input");
+    setCb.type = "checkbox";
+    setCb.disabled = !ids.length;
+    setCb.checked = ids.length > 0 && ticked === ids.length;
+    setCb.indeterminate = ticked > 0 && ticked < ids.length;
+    setCb.onchange = () => {
+      ids.forEach(id => setCb.checked ? selected.add(id) : selected.delete(id));
+      onSelectionChange();
+    };
+    const name = document.createElement("strong");
+    name.textContent = "Set " + set.num;
+    const sub = document.createElement("small");
+    sub.textContent = set.title;
+    lbl.append(setCb, name, sub);
+
+    const tally = document.createElement("span");
+    tally.className = "tally";
+    tally.textContent = ids.length ? `${ticked} / ${ids.length}` : "no kanji words";
+
+    const isOpen = expanded.has(key);
+    const toggle = document.createElement("button");
+    toggle.className = "toggle";
+    toggle.type = "button";
+    toggle.textContent = isOpen ? "Hide ▴" : "Words ▾";
+    toggle.onclick = () => { isOpen ? expanded.delete(key) : expanded.add(key); renderSetList(); };
+    head.append(lbl, tally, toggle);
+    card.appendChild(head);
+
+    // One checkbox per word, labelled in English so the answer stays hidden.
+    if (isOpen) {
+      const list = document.createElement("div");
+      list.className = "item-list";
+      for (const id of set.ids) {
+        const ok = eligible(id);
+        const row = document.createElement("label");
+        if (!ok) row.className = "off";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.disabled = !ok;
+        cb.checked = ok && selected.has(id);
+        cb.onchange = () => { cb.checked ? selected.add(id) : selected.delete(id); onSelectionChange(); };
+        const text = document.createElement("span");
+        text.textContent = WORDS[id].en;
+        row.append(cb, text);
+        if (WORDS[id].kanaOnly) {
+          const t = document.createElement("span");
+          t.className = "tag";
+          t.textContent = "no kanji";
+          row.append(t);
+        }
+        list.appendChild(row);
+      }
+      card.appendChild(list);
+    }
+    wrap.appendChild(card);
+  }
+  const keys = CAT[tab].sets.map(s => `${tab}:${s.num}`);
+  $("expand-btn").textContent = keys.every(k => expanded.has(k)) ? "Hide all words" : "Show all words";
+}
+
+function renderPicker() {
+  renderTabs();
+  renderSetList();
+  const n = chosenItems().length;
+  const note = $("start-note");
+  note.textContent = n === 0 ? "Pick at least one word." : `${n} word${n === 1 ? "" : "s"}`;
+  note.classList.toggle("warn", n === 0);
+  $("start-btn").disabled = n === 0;
+}
+
+function onSelectionChange() { save(KEYS.selected, [...selected]); renderPicker(); }
+
+$("include-kana").checked = includeKana;
+$("include-kana").onchange = () => { includeKana = $("include-kana").checked; save(KEYS.kana, includeKana); renderPicker(); };
+$("all-btn").onclick = () => { CAT[tab].sets.forEach(s => s.ids.filter(eligible).forEach(id => selected.add(id))); onSelectionChange(); };
+$("none-btn").onclick = () => { CAT[tab].sets.forEach(s => s.ids.forEach(id => selected.delete(id))); onSelectionChange(); };
+$("expand-btn").onclick = () => {
+  const keys = CAT[tab].sets.map(s => `${tab}:${s.num}`);
+  if (keys.every(k => expanded.has(k))) keys.forEach(k => expanded.delete(k)); else keys.forEach(k => expanded.add(k));
+  renderSetList();
+};
+
+// ---------------------------------------------------------------------------
+// SESSION ORDER
+// ---------------------------------------------------------------------------
+// Shuffle, then spread the sets out: the next word never comes from the same
+// set as the one before it while another set still has words left.
+function spreadShuffle(items, groupOf) {
+  const buckets = new Map();
+  for (const it of shuffle(items)) {
+    const g = groupOf(it);
+    if (!buckets.has(g)) buckets.set(g, []);
+    buckets.get(g).push(it);
+  }
+  const out = [];
+  let prev = null;
+  for (let left = items.length; left > 0; left--) {
+    const open = [...buckets].filter(([, b]) => b.length);
+    const cands = open.filter(([g]) => g !== prev).length ? open.filter(([g]) => g !== prev) : open;
+    let pick = cands.find(([, b]) => b.length > left - b.length);
+    if (!pick) {
+      let r = Math.random() * cands.reduce((n, [, b]) => n + b.length, 0);
+      pick = cands.find(([, b]) => (r -= b.length) < 0) || cands[cands.length - 1];
+    }
+    out.push(pick[1].pop());
+    prev = pick[0];
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// WRITING
+// ---------------------------------------------------------------------------
+let session, cur;   // cur: the word being written
+
+const pad = makePad($("pad"), onStroke);
+const sampleCache = {};
+
+// Small kana: scale up around the grid centre so they fill the pad.
+function fitFor(c) {
+  if (!SMALL_KANA.has(c)) return null;
+  const pts = STROKES[c].flatMap(d => samplePath(d, N));
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+  const s = 60 / Math.max(w, h, 1);
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  return { s, tx: 54.5 - cx * s, ty: 54.5 - cy * s };
+}
+const fitTransform = f => f ? `translate(${f.tx} ${f.ty}) scale(${f.s})` : null;
+
+function samplesOf(c) {
+  if (!sampleCache[c]) {
+    const f = fitFor(c);
+    sampleCache[c] = {
+      fit: f,
+      strokes: STROKES[c].map(d => samplePath(d, N).map(([x, y]) => f ? [x * f.s + f.tx, y * f.s + f.ty] : [x, y])),
+    };
+  }
+  return sampleCache[c];
+}
+
+function avgDist(a, b) {
+  let s = 0;
+  for (let i = 0; i < a.length; i++) s += Math.hypot(a[i][0] - b[i][0], a[i][1] - b[i][1]);
+  return s / a.length;
+}
+const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+const matches = (got, want, lim) =>
+  avgDist(got, want) < lim.avg && dist(got[0], want[0]) < lim.end && dist(got[N-1], want[N-1]) < lim.end;
+
+function drawRef(layer, c, i, cls) {
+  const f = samplesOf(c).fit;
+  const p = pad.addPath(layer, STROKES[c][i], cls, fitTransform(f));
+  if (f) p.style.strokeWidth = 3.2 / f.s;
+  return p;
+}
+
+function onStroke(points) {
+  if (!cur || cur.done) return;
+  const c = cur.chars[cur.charIdx];
+  const all = samplesOf(c).strokes, lim = isKana(c) ? LIMITS.kana : LIMITS.kanji;
+  const got = resample(points, N), i = cur.strokeIdx;
+
+  let taken = 0;
+  if (matches(got, all[i], lim)) taken = 1;
+  else if ((JOINABLE[c] || []).includes(i) && i + 1 < all.length &&
+           matches(got, resample(all[i].concat(all[i + 1]), N), lim)) taken = 2;
+
+  if (taken) {
+    pad.layers.guide.replaceChildren();
+    for (let k = 0; k < taken; k++) drawRef("ink", c, i + k, "stroke-snap");
+    cur.strokeIdx += taken; cur.missesHere = 0;
+    if (cur.strokeIdx === all.length) return nextChar();
+    return setStatus(where());
+  }
+
+  const miss = pad.addInk(points, "stroke-miss");
+  setTimeout(() => miss.remove(), 700);
+  cur.slips++; cur.missesHere++;
+  const back = matches(got.slice().reverse(), all[i], lim);
+  setStatus(back ? "Right place, wrong direction." : `That isn't stroke ${i + 1}. Try again.`, true);
+  if (cur.missesHere >= 3) showHint();
+}
+
+function where() {
+  const c = cur.chars[cur.charIdx];
+  const writable = cur.chars.filter(ch => STROKES[ch]).length;
+  const nth = cur.chars.slice(0, cur.charIdx + 1).filter(ch => STROKES[ch]).length;
+  return `Character ${nth} of ${writable} · stroke ${cur.strokeIdx + 1} of ${STROKES[c].length}`;
+}
+
+function showHint() {
+  pad.layers.guide.replaceChildren();
+  drawRef("guide", cur.chars[cur.charIdx], cur.strokeIdx, "stroke-hint");
+}
+
+function setStatus(t, miss) {
+  $("status").textContent = t;
+  $("status").className = "status" + (miss ? " miss" : "");
+}
+
+// Boxes are grouped by the word's pieces, so each reading sits over the box(es)
+// it belongs to. Kana pieces have no reading. Characters with no stroke data
+// (the T in Tシャツ) are printed, not written.
+function drawTiles() {
+  $("tiles").replaceChildren();
+  let i = 0;
+  for (const [text, reading] of cur.parts) {
+    const g = document.createElement("div");
+    g.className = "group";
+    const r = document.createElement("div");
+    r.className = "ruby";
+    r.textContent = reading;
+    const row = document.createElement("div");
+    row.className = "group-tiles";
+    g.append(r, row);
+    for (const c of text) row.appendChild(makeTile(c, i++));
+    $("tiles").appendChild(g);
+  }
+}
+
+function makeTile(c, i) {
+  const t = document.createElement("button");
+  t.type = "button";
+  if (!STROKES[c]) {
+    t.className = "tile printed";
+    t.textContent = c;
+    t.tabIndex = -1;
+    return t;
+  }
+  const written = i < cur.charIdx || cur.done;
+  t.className = "tile" + (written ? " done" : "") + (i === cur.charIdx && !cur.done ? " current" : "");
+  t.setAttribute("aria-label", written ? `Replay stroke order of ${c}` : `Character ${i + 1}`);
+  if (written) {
+    const s = el("svg", { viewBox: "0 0 109 109" }, t);
+    STROKES[c].forEach(d => el("path", { d }, s));
+    t.onclick = () => replay(c);
+  }
+  return t;
+}
+
+function replay(c) {
+  if (!cur.done) return;
+  pad.clear();
+  pad.svg.classList.add("pad-dim");
+  animateStrokes(pad, STROKES[c], "ref", "stroke-ref", samplesOf(c).fit);
+  setStatus(`Stroke order of ${c}`);
+}
+
+// Moves to the next character that has strokes to write, or finishes the word.
+function nextChar(first) {
+  if (!first) cur.charIdx++;
+  while (cur.charIdx < cur.chars.length && !STROKES[cur.chars[cur.charIdx]]) cur.charIdx++;
+  if (cur.charIdx >= cur.chars.length) return finishWord();
+  const c = cur.chars[cur.charIdx];
+  cur.strokeIdx = 0; cur.missesHere = 0;
+  pad.clear();
+  pad.svg.classList.remove("pad-dim");
+  $("small-note").classList.toggle("hidden", !SMALL_KANA.has(c));
+  drawTiles();
+  setStatus(where());
+}
+
+function finishWord() {
+  cur.done = true;
+  $("small-note").classList.add("hidden");
+  drawTiles();
+  const pass = cur.slips <= PASS_SLIPS;
+  if (pass) session.correct++;
+  session.results.push({ id: cur.id, text: cur.text, reading: cur.reading, slips: cur.slips, pass });
+  const fb = $("feedback");
+  fb.className = "feedback " + (pass ? "ok" : "bad");
+  fb.replaceChildren(cur.slips === 0 ? "Perfect!"
+    : `Done with ${cur.slips} slip${cur.slips === 1 ? "" : "s"}` + (pass ? "." : `. Counted as a miss (more than ${PASS_SLIPS}).`));
+  const w = document.createElement("span");
+  w.className = "word";
+  w.textContent = cur.text === cur.reading ? cur.text : `${cur.text}（${cur.reading}）`;
+  fb.appendChild(w);
+  setStatus("Tap a character above to see its stroke order.");
+  $("hint-btn").classList.add("hidden");
+  $("next-btn").classList.remove("hidden");
+  $("next-btn").focus();
+  $("score").textContent = `${session.correct} / ${session.results.length}`;
+}
+
+function startWord() {
+  if (session.pos >= session.items.length) return showSummary();
+  const id = session.items[session.pos];
+  const word = WORDS[id];
+  const parts = word.variants[Math.floor(Math.random() * word.variants.length)];
+  const text = parts.map(p => p[0]).join("");
+  cur = {
+    id, parts, text,
+    reading: parts.map(([t, r]) => r || t).join(""),
+    chars: [...text],
+    charIdx: 0, strokeIdx: 0, missesHere: 0, slips: 0, done: false,
+  };
+  $("progress").textContent = `${session.pos + 1} / ${session.items.length}`;
+  $("score").textContent = `${session.correct} / ${session.results.length}`;
+  $("meaning").textContent = word.en;
+  $("feedback").className = "feedback hidden";
+  $("hint-btn").classList.remove("hidden");
+  $("next-btn").classList.add("hidden");
+  nextChar(true);
+}
+
+function startSession(items) {
+  session = { items: spreadShuffle(items, id => SET_OF[id]), pos: 0, correct: 0, results: [] };
+  show("drill");
+  startWord();
+}
+
+function showSummary() {
+  const r = session.results;
+  $("final").textContent = `${session.correct} / ${r.length}`;
+  $("final-note").textContent = r.length
+    ? `A word counts as right with ${PASS_SLIPS} slips or fewer.`
+    : "No words finished.";
+  $("results").replaceChildren(...r.slice().sort((a, b) => b.slips - a.slips).map(x => {
+    const tr = document.createElement("tr");
+    const w = document.createElement("td"); w.className = "jp"; w.textContent = x.text;
+    const m = document.createElement("td"); m.textContent = WORDS[x.id].en;
+    const s = document.createElement("td"); s.className = x.pass ? "right" : "wrong"; s.textContent = x.slips;
+    tr.append(w, m, s);
+    return tr;
+  }));
+  $("missed-btn").classList.toggle("hidden", !r.some(x => !x.pass));
+  show("summary");
+}
+
+$("start-btn").onclick = () => { const items = chosenItems(); if (items.length) startSession(items); };
+$("hint-btn").onclick = () => {
+  if (!cur || cur.done) return;
+  cur.slips++; cur.missesHere = 3;
+  showHint();
+  setStatus("Hint shown (counts as a slip).", true);
+};
+$("next-btn").onclick = () => { session.pos++; startWord(); };
+$("end-btn").onclick = showSummary;
+$("again-btn").onclick = () => startSession(session.items);
+$("missed-btn").onclick = () => startSession(session.results.filter(x => !x.pass).map(x => x.id));
+$("sets-btn").onclick = () => { renderPicker(); show("pick"); };
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && cur && cur.done && !$("screen-drill").classList.contains("hidden")) {
+    e.preventDefault();
+    session.pos++; startWord();
+  }
+});
+
+// Reading switch: off by default (meaning only), remembered once changed.
+function applyReading() { $("tiles").classList.toggle("show-ruby", $("show-reading").checked); }
+$("show-reading").checked = !!load(KEYS.reading, false);
+$("show-reading").onchange = () => { save(KEYS.reading, $("show-reading").checked); applyReading(); };
+applyReading();
+
+renderPicker();
+</script>
+</body>
+</html>
