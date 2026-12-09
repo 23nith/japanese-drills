@@ -655,6 +655,21 @@ function next() {
   render();
 }
 
+// The prompt alone, so the Romaji / Kanji + kana switch in the drill can
+// redraw it without clearing the answer.
+function drawPrompt() {
+  const s = state.current;
+  const rev = Direction.reverse;
+  const fill = state.type === "fill";
+  $("english").classList.remove("jp-text");
+  if (rev && Direction.kanji)
+    Direction.writeJapanese($("english"), s.jpFor[state.mode], s.fu, fill ? ADV[s.adv].kana : null);
+  else if (rev && fill) fillWith($("english"), s.accepted[state.mode][0], s.adv, true, false);  // adverb marked
+  else if (rev) $("english").textContent = s.accepted[state.mode][0];
+  else renderEnglish(s);
+}
+Direction.onScriptChange(() => { if (state && state.current) drawPrompt(); });
+
 function render() {
   const s = state.current;
   const done = state.roundSize - state.queue.length;
@@ -667,12 +682,7 @@ function render() {
     ? (fill ? "What does the marked adverb mean?" : "Translate into English")
     : (fill ? "Fill in the adverb" : "Translate into romaji");
   $("mode-label").textContent = state.mode === "polite" ? "polite (desu / masu)" : "plain (da / dictionary form)";
-  $("english").classList.remove("jp-text");
-  if (rev && Direction.kanji)
-    Direction.writeJapanese($("english"), s.jpFor[state.mode], s.fu, fill ? ADV[s.adv].kana : null);
-  else if (rev && fill) fillWith($("english"), s.accepted[state.mode][0], s.adv, true, false);  // adverb marked
-  else if (rev) $("english").textContent = s.accepted[state.mode][0];
-  else renderEnglish(s);
+  drawPrompt();
 
   $("blank-wrap").classList.toggle("hidden", !fill || rev);
   if (fill && !rev) {

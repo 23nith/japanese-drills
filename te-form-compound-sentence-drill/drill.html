@@ -508,6 +508,18 @@ function next() {
   render();
 }
 
+// The prompt alone, so the Romaji / Kanji + kana switch in the drill can
+// redraw it without clearing the answer.
+function drawPrompt() {
+  const s = state.current;
+  const rev = Direction.reverse;
+  $("english").classList.remove("jp-text");
+  if (rev && Direction.kanji) Direction.writeJapanese($("english"), s.jp, s.fu);
+  else if (rev) $("english").textContent = s.accepted[0];
+  else renderEnglish(s);
+}
+Direction.onScriptChange(() => { if (state && state.current) drawPrompt(); });
+
 function render() {
   const s = state.current;
   const done = state.roundSize - state.queue.length;
@@ -516,10 +528,7 @@ function render() {
   $("score").textContent = `${state.correct} / ${state.total}`;
   const rev = Direction.reverse;
   $("task-label").textContent = rev ? "Translate into English" : "Translate into romaji";
-  $("english").classList.remove("jp-text");
-  if (rev && Direction.kanji) Direction.writeJapanese($("english"), s.jp, s.fu);
-  else if (rev) $("english").textContent = s.accepted[0];
-  else renderEnglish(s);
+  drawPrompt();
   $("tags").innerHTML = "";
   state.hintShown = false;
 

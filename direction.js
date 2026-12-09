@@ -24,6 +24,8 @@
 // Sentence drills with Japanese script (jp, and fu for the furigana) also get
 // a "Romaji / Kanji + kana" switch for Romaji → English, and a furigana one:
 //   Direction.offerKanji()           call once, before the page has loaded
+//   Direction.onScriptChange(fn)     run fn when either is switched (the switch
+//                                    is also shown in the drill, above the prompt)
 //   Direction.kanji                  true when the prompt is kanji + kana
 //   Direction.writeJapanese(el, jp, fu, mark)
 //                                    put jp in el, with furigana if switched on;
@@ -63,6 +65,8 @@
     .grade-row button:hover { border-color: var(--ink); }
     .feedback .yours { display: block; font-size: 14px; margin-top: 4px; }
     .script-row { margin-top: -12px; }
+    .script-row.in-drill { margin: 0 0 12px; justify-content: flex-end; }
+    .script-row.in-drill .dir-seg label { padding: 4px 10px; font-size: 13px; }
     html:not(.dir-reverse) .script-row { display: none; }
     .script-row .furi-seg.hidden { display: none; }
     .jp-text { line-height: 1.9; }
@@ -121,29 +125,63 @@
     return seg;
   }
 
-  function mountScript(after) {
+  // The switch is on the setup screen and again, smaller, above the prompt
+  // in the drill; both copies stay in step.
+  const scriptListeners = [];
+  function syncScript() {
+    for (const r of document.querySelectorAll(".script-row input")) {
+      r.checked = r.name.startsWith("drill-script") ? (r.value === "kanji") === kanji
+        : (r.value === "on") === furigana;
+    }
+    for (const f of document.querySelectorAll(".script-row .furi-seg")) f.classList.toggle("hidden", !kanji);
+  }
+  function pickScript(changes) {
+    if ("kanji" in changes) {
+      kanji = changes.kanji;
+      try { localStorage.setItem(SCRIPT_KEY, kanji ? "kanji" : "romaji"); } catch (_) {}
+    }
+    if ("furigana" in changes) {
+      furigana = changes.furigana;
+      try { localStorage.setItem(FURI_KEY, furigana ? "on" : "off"); } catch (_) {}
+    }
+    syncScript();
+    listeners.forEach(fn => fn(reverse));
+    scriptListeners.forEach(fn => fn());
+  }
+
+  function scriptRow(id, title) {
     const row = document.createElement("div");
     row.className = "dir-row script-row";
-    const title = document.createElement("span");
-    title.className = "dir-title";
-    title.textContent = "Show Japanese as";
-    const furi = segment("drill-furigana", [["off", "No furigana"], ["on", "Furigana"]],
-      furigana ? "on" : "off", v => {
-        furigana = v === "on";
-        try { localStorage.setItem(FURI_KEY, v); } catch (_) {}
-        listeners.forEach(fn => fn(reverse));
-      });
+    if (title) {
+      const t = document.createElement("span");
+      t.className = "dir-title";
+      t.textContent = title;
+      row.append(t);
+    }
+    const script = segment("drill-script-" + id, [["romaji", "Romaji"], ["kanji", "Kanji + kana"]],
+      kanji ? "kanji" : "romaji", v => pickScript({ kanji: v === "kanji" }));
+    const furi = segment("drill-furigana-" + id, [["off", "No furigana"], ["on", "Furigana"]],
+      furigana ? "on" : "off", v => pickScript({ furigana: v === "on" }));
     furi.classList.add("furi-seg");
     furi.classList.toggle("hidden", !kanji);
-    const script = segment("drill-script", [["romaji", "Romaji"], ["kanji", "Kanji + kana"]],
-      kanji ? "kanji" : "romaji", v => {
-        kanji = v === "kanji";
-        try { localStorage.setItem(SCRIPT_KEY, v); } catch (_) {}
-        furi.classList.toggle("hidden", !kanji);
-        listeners.forEach(fn => fn(reverse));
-      });
-    row.append(title, script, furi);
-    after.after(row);
+    row.append(script, furi);
+    return row;
+  }
+
+  function mountScript(after) {
+    after.after(scriptRow("setup", "Show Japanese as"));
+    // In the drill: just above the prompt. Clicking it gives the focus back
+    // to the answer box.
+    const prompt = document.querySelector("#screen-drill #english");
+    if (!prompt) return;
+    const row = scriptRow("drill");
+    row.classList.add("in-drill");
+    row.addEventListener("change", () => {
+      const a = document.getElementById("answer");
+      if (a) a.focus();
+    });
+    const label = prompt.previousElementSibling;
+    (label && label.classList.contains("label") ? label : prompt).before(row);
   }
 
   // --- English matching ----------------------------------------------------
@@ -310,6 +348,7 @@
     hintSuffix: () => !window.Voice ? "" : reverse ? Voice.hintSuffixEnglish : Voice.hintSuffix,
     get kanji() { return reverse && kanjiOffered && kanji; },
     offerKanji() { kanjiOffered = true; },
+    onScriptChange(fn) { scriptListeners.push(fn); },
     writeJapanese,
     matchWord, matchSentence, normEn, selfGrade,
     onChange(fn) { listeners.push(fn); },
