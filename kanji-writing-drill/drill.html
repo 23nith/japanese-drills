@@ -72,7 +72,7 @@
 
   /* Drill */
   .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
-  .drill-opts { display: flex; justify-content: center; margin-bottom: 6px; }
+  .drill-opts { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; margin-bottom: 6px; }
   .drill-opts .switch { font-size: 13px; color: var(--muted); margin: 0; }
   .meaning { text-align: center; font-size: 26px; font-weight: 600; margin: 4px 0 12px; }
   .tiles { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 8px 6px; margin: 0 0 14px; }
@@ -101,6 +101,8 @@
   .stroke-miss { stroke: var(--bad); stroke-width: 3.2; animation: fade .7s forwards; }
   .stroke-hint { stroke: var(--accent); stroke-width: 3.2; opacity: .3; animation: pulse 1.2s infinite; }
   .stroke-ref { stroke: var(--accent); stroke-width: 3.2; opacity: .85; }
+  .stroke-outline { stroke: var(--muted); stroke-width: 3.2; opacity: .25; }
+  .outline-num { font-size: 5px; fill: var(--muted); font-weight: 700; opacity: .8; pointer-events: none; }
   .stroke-num { font-size: 6px; fill: var(--accent); font-weight: 700; opacity: 0; animation: show .1s forwards; pointer-events: none; }
   @keyframes fade { to { opacity: 0; } }
   @keyframes pulse { 50% { opacity: .1; } }
@@ -166,7 +168,7 @@
   <!-- Screen 2: drill -->
   <section id="screen-drill" class="hidden">
     <div class="topbar"><span id="progress"></span><span>Score: <strong id="score"></strong></span></div>
-    <div class="drill-opts"><label class="switch"><input type="checkbox" id="show-reading"> Show reading</label></div>
+    <div class="drill-opts"><label class="switch"><input type="checkbox" id="show-reading"> Show reading</label><label class="switch" title="Show the whole character to draw over. Traced words don't count toward the score."><input type="checkbox" id="trace"> Trace</label></div>
     <div class="meaning" id="meaning"></div>
     <div class="tiles" id="tiles"></div>
     <div class="pad-wrap" id="pad"></div>
@@ -222,6 +224,7 @@ const KEYS = {
   tab: "kanjiDrill.tab",
   kana: "kanjiDrill.includeKana",
   reading: "kanjiDrill.showReading",
+  trace: "kanjiDrill.trace",
 };
 
 // ---------------------------------------------------------------------------
@@ -489,6 +492,19 @@ function showHint() {
   drawRef("guide", cur.chars[cur.charIdx], cur.strokeIdx, "stroke-hint");
 }
 
+// Trace mode: the whole current character, faint and numbered, under your strokes.
+function drawOutline() {
+  pad.layers.outline.replaceChildren();
+  if (!$("trace").checked || !cur || cur.done) return;
+  const c = cur.chars[cur.charIdx], f = samplesOf(c).fit;
+  STROKES[c].forEach((d, i) => {
+    drawRef("outline", c, i, "stroke-outline");
+    let [sx, sy] = samplePath(d, 2)[0];
+    if (f) { sx = sx * f.s + f.tx; sy = sy * f.s + f.ty; }
+    el("text", { x: sx - 4, y: sy - 2, class: "outline-num" }, pad.layers.outline).textContent = i + 1;
+  });
+}
+
 function setStatus(t, miss) {
   $("status").textContent = t;
   $("status").className = "status" + (miss ? " miss" : "");
@@ -553,6 +569,7 @@ function nextChar(first) {
   pad.svg.classList.remove("pad-dim");
   $("small-note").classList.toggle("hidden", !SMALL_KANA.has(c));
   drawTiles();
+  drawOutline();
   setStatus(where());
 }
 
@@ -561,12 +578,14 @@ function finishWord() {
   $("small-note").classList.add("hidden");
   drawTiles();
   const pass = cur.slips <= PASS_SLIPS;
-  if (pass) session.correct++;
-  session.results.push({ id: cur.id, text: cur.text, reading: cur.reading, slips: cur.slips, pass });
+  if (pass && !cur.traced) session.correct++;
+  session.results.push({ id: cur.id, text: cur.text, reading: cur.reading, slips: cur.slips, pass, traced: cur.traced });
   const fb = $("feedback");
   fb.className = "feedback " + (pass ? "ok" : "bad");
-  fb.replaceChildren(cur.slips === 0 ? "Perfect!"
-    : `Done with ${cur.slips} slip${cur.slips === 1 ? "" : "s"}` + (pass ? "." : `. Counted as a miss (more than ${PASS_SLIPS}).`));
+  const slipText = cur.slips === 0 ? "no slips" : `${cur.slips} slip${cur.slips === 1 ? "" : "s"}`;
+  fb.replaceChildren(cur.traced ? `Traced with ${slipText}. Not counted in the score.`
+    : cur.slips === 0 ? "Perfect!"
+    : `Done with ${slipText}` + (pass ? "." : `. Counted as a miss (more than ${PASS_SLIPS}).`));
   const w = document.createElement("span");
   w.className = "word";
   w.textContent = cur.text === cur.reading ? cur.text : `${cur.text}（${cur.reading}）`;
@@ -575,8 +594,12 @@ function finishWord() {
   $("hint-btn").classList.add("hidden");
   $("next-btn").classList.remove("hidden");
   $("next-btn").focus();
-  $("score").textContent = `${session.correct} / ${session.results.length}`;
+  $("score").textContent = scoreText();
 }
+
+// Traced words are practice: they are left out of the score.
+const scored = () => session.results.filter(r => !r.traced).length;
+const scoreText = () => `${session.correct} / ${scored()}`;
 
 function startWord() {
   if (session.pos >= session.items.length) return showSummary();
@@ -589,9 +612,10 @@ function startWord() {
     reading: parts.map(([t, r]) => r || t).join(""),
     chars: [...text],
     charIdx: 0, strokeIdx: 0, missesHere: 0, slips: 0, done: false,
+    traced: $("trace").checked,
   };
   $("progress").textContent = `${session.pos + 1} / ${session.items.length}`;
-  $("score").textContent = `${session.correct} / ${session.results.length}`;
+  $("score").textContent = scoreText();
   $("meaning").textContent = word.en;
   $("feedback").className = "feedback hidden";
   $("hint-btn").classList.remove("hidden");
@@ -607,15 +631,17 @@ function startSession(items) {
 
 function showSummary() {
   const r = session.results;
-  $("final").textContent = `${session.correct} / ${r.length}`;
-  $("final-note").textContent = r.length
-    ? `A word counts as right with ${PASS_SLIPS} slips or fewer.`
-    : "No words finished.";
+  const traced = r.length - scored();
+  $("final").textContent = scored() ? scoreText() : "—";
+  $("final-note").textContent = !r.length ? "No words finished."
+    : `A word counts as right with ${PASS_SLIPS} slips or fewer.` +
+      (traced ? ` ${traced} traced word${traced === 1 ? " is" : "s are"} not counted.` : "");
   $("results").replaceChildren(...r.slice().sort((a, b) => b.slips - a.slips).map(x => {
     const tr = document.createElement("tr");
     const w = document.createElement("td"); w.className = "jp"; w.textContent = x.text;
     const m = document.createElement("td"); m.textContent = WORDS[x.id].en;
     const s = document.createElement("td"); s.className = x.pass ? "right" : "wrong"; s.textContent = x.slips;
+    if (x.traced) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "traced"; s.append(" ", t); }
     tr.append(w, m, s);
     return tr;
   }));
@@ -647,6 +673,14 @@ function applyReading() { $("tiles").classList.toggle("show-ruby", $("show-readi
 $("show-reading").checked = !!load(KEYS.reading, false);
 $("show-reading").onchange = () => { save(KEYS.reading, $("show-reading").checked); applyReading(); };
 applyReading();
+
+// Trace switch: off by default, remembered. Turning it on mid-word marks that word as traced.
+$("trace").checked = !!load(KEYS.trace, false);
+$("trace").onchange = () => {
+  save(KEYS.trace, $("trace").checked);
+  if (cur && !cur.done && $("trace").checked) cur.traced = true;
+  drawOutline();
+};
 
 renderPicker();
 </script>

@@ -18,6 +18,7 @@ function makePad(host, onStroke) {
   el("line", { x1: 54.5, y1: 0, x2: 54.5, y2: 109, class: "pad-grid" }, svg);
   el("line", { x1: 0, y1: 54.5, x2: 109, y2: 54.5, class: "pad-grid" }, svg);
   const layers = {
+    outline: el("g", { class: "layer-outline" }, svg),   // trace mode: the whole character
     guide: el("g", { class: "layer-guide" }, svg),
     ink: el("g", { class: "layer-ink" }, svg),
     ref: el("g", { class: "layer-ref" }, svg),
